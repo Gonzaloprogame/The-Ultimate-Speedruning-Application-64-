@@ -15,6 +15,10 @@
     <ProjectReference Include="..\Tusa64.Services\Tusa64.Services.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Resource Include="Assets\tusa64.png" />
+    <Resource Include="Assets\tusa64.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="..\..\data\**\*" LinkBase="Data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
