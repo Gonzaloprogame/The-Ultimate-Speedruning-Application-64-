@@ -219,7 +219,7 @@ public sealed partial class LiveSplitViewModel : PageViewModel
     {
         await Send(command);
         if (Connected && !State.Host.LiveSplit.IsSupported("getlivesplitversion"))
-            State.Notify("Tu LiveSplit no admite cambiar layout/splits por comando (requiere una versión posterior a 1.8.37). Ábrelos desde LiveSplit o con 'Abrir LiveSplit'.", NotifyLevel.Warning);
+            State.Notify("Tu LiveSplit no admite cambiar layout/splits por comando (requiere una versión posterior a 1.8.37). Ábrelos desde LiveSplit o con 'Abrir con el perfil'.", NotifyLevel.Warning);
     }
 
     private void LoadSplits()

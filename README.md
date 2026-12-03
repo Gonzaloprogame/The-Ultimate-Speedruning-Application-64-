@@ -1,46 +1,129 @@
-# TUSA64 — The Ultimate Speedrunning Application 64
+<p align="center">
+  <img src="docs/images/banner.png" alt="TUSA64 — The Ultimate Speedrunning Application 64" width="100%">
+</p>
 
-Aplicación de escritorio para Windows (C# / .NET 8 / WPF) que centraliza la preparación de **Project64**, el **mando**, **LiveSplit** y un **AutoStop** que detiene el cronómetro en el instante en que termina la run, leyendo la memoria del juego.
+<p align="center">
+  <a href="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/releases"><img alt="Última versión" src="https://img.shields.io/github/v/release/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-?include_prereleases&label=versi%C3%B3n&color=7c5cff"></a>
+  <a href="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/actions/workflows/build.yml"><img alt="Build" src="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/actions/workflows/build.yml/badge.svg"></a>
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0f1117">
+  <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512bd4">
+</p>
 
-> Estado: versión 0.1.0. El núcleo (AutoStop, Project64, LiveSplit, controles, perfiles, instalador, copias de seguridad) está cubierto por pruebas automáticas. La interfaz WPF se compila en CI, pero solo se puede ejecutar en Windows: **pruébala primero con el modo simulación de AutoStop** antes de usarla en una run real.
+<p align="center">
+  <b>Project64 · mando · LiveSplit · AutoStop</b> — todo tu setup de speedrun de N64 en una sola aplicación.<br>
+  <a href="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/releases/latest"><b>⬇ Descargar</b></a> ·
+  <a href="docs/USER_GUIDE.md">Guía de usuario</a> ·
+  <a href="docs/RESEARCH.md">Fuentes verificadas</a> ·
+  <a href="docs/MODULES.md">Crear módulos</a>
+</p>
 
-## Qué hace
+---
 
-| Sección | Funciones |
+TUSA64 es una aplicación de escritorio para Windows (C# / .NET 8 / WPF, tema oscuro) que prepara **Project64**, configura tu **mando** sin abrir el emulador, conecta con **LiveSplit** y trae **AutoStop**: detiene el cronómetro en el instante exacto en que termina la run leyendo la memoria del juego, con varias capas contra falsos positivos.
+
+<p align="center">
+  <img src="docs/images/screenshots/01-panel.png" alt="Panel principal de TUSA64" width="100%">
+  <br><sub><b>Panel</b> — estado en vivo de Project64, LiveSplit, juego, categoría, mando, timer y AutoStop, comprobaciones del perfil y botón <i>Jugar</i>.</sub>
+</p>
+
+## ⚡ Configurar todo en 4 pasos
+
+Eliges juego, categoría y mando. TUSA64 genera un plan, **te enseña cada cambio antes de hacerlo**, hace copia de seguridad, aplica, vuelve a leer y verifica. Solo entonces habilita *Jugar*.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/screenshots/02-configurar-categoria.png" alt="Elegir categoría"></td>
+    <td width="33%"><img src="docs/images/screenshots/03-configurar-mando.png" alt="Elegir mando y rutas"></td>
+    <td width="33%"><img src="docs/images/screenshots/04-configurar-plan.png" alt="Revisar el plan"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>2 · Categoría</b> y versión del juego</sub></td>
+    <td align="center"><sub><b>3 · Mando y rutas</b> (ROM solo lectura)</sub></td>
+    <td align="center"><sub><b>4 · Revisar, aplicar y verificar</b></sub></td>
+  </tr>
+</table>
+
+## 🖥️ La aplicación
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/09-autostop.png" alt="AutoStop"></td>
+    <td width="50%"><img src="docs/images/screenshots/08-controles.png" alt="Controles"></td>
+  </tr>
+  <tr>
+    <td><b>AutoStop</b> — vigilancia en vivo, modo simulación y simulador de escenarios contra el detector real (finales válidos, casi-finales, versión equivocada, emulador cerrado…).</td>
+    <td><b>Controles</b> — plantillas N64, <i>pulsa para asignar</i>, rango y zona muerta, prueba en tiempo real con la misma matemática que el plugin de Project64.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/07-livesplit.png" alt="LiveSplit"></td>
+    <td><img src="docs/images/screenshots/05-juegos.png" alt="Juegos y categorías"></td>
+  </tr>
+  <tr>
+    <td><b>LiveSplit</b> — conexión por la <i>named pipe</i> integrada, órdenes del timer, splits generados o propios, biblioteca de layouts, descarga oficial verificada.</td>
+    <td><b>Juegos y categorías</b> — biblioteca extensible, condición de fin de cada categoría, firmas por versión y módulos de detección cargados.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/06-project64.png" alt="Project64"></td>
+    <td><img src="docs/images/screenshots/10-perfiles.png" alt="Perfiles y registros"></td>
+  </tr>
+  <tr>
+    <td><b>Project64</b> — detección de instalaciones, versión, plugins e instalación segura desde el zip oficial.</td>
+    <td><b>Perfiles y registros</b> — perfiles exportables, copias de seguridad restaurables con SHA-256 y registro filtrable.</td>
+  </tr>
+</table>
+
+<sub>Capturas reales generadas automáticamente en GitHub Actions con <code>TUSA64.exe --screenshots</code> y el LiveSplit oficial (1.8.37) abierto y conectado. En esa máquina no hay Project64 ni mando, por eso aparecen en rojo.</sub>
+
+## ⬇️ Descargar e instalar
+
+Ve a **[Releases](https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/releases)** y elige:
+
+| Archivo | Para qué |
 |---|---|
-| **Panel** | Estado en vivo: Project64, LiveSplit, juego, categoría, mando conectado, fase del timer y AutoStop. Comprobaciones del perfil activo y botón *Jugar*. |
-| **Configurar todo** | Eliges juego → categoría/versión → mando. TUSA64 genera un plan (controles, plugins, splits, detector), te enseña **cada cambio línea a línea**, hace copia de seguridad, aplica, **vuelve a leer y verifica**, ejecuta las simulaciones del detector y solo entonces habilita *Jugar*. |
-| **Juegos y categorías** | Biblioteca extensible (`*.game.json`), condición de fin de cada categoría, CRC de ROM y firma en RAM por versión, comprobación de ROM de solo lectura, módulos de detección cargados y sus errores. |
-| **Project64** | Detección de instalaciones, versión y tipo, plugins (vídeo/audio/entrada/RSP), instalación desde el zip oficial con SHA-256 y extracción solo en carpeta vacía. |
-| **LiveSplit** | Conexión al servidor integrado (named pipe `\\.\pipe\LiveSplit`, TCP 16834 opcional), fase/segmento, órdenes (iniciar, split, deshacer, saltar, pausa, reanudar, terminar, reiniciar) con supresión de duplicados, splits generados o propios, biblioteca de layouts, descarga de la última versión oficial desde GitHub con verificación del hash publicado. |
-| **Controles** | DualShock 4, DualSense, Xbox 360/One/Series, Switch Pro/Joy-Con, mandos genéricos y teclado. Plantillas N64, *pulsa para asignar*, rango y zona muerta, rango real N64, prueba en tiempo real con la misma matemática que el plugin de Project64, escritura directa en `Project64.cfg` (sin abrir el emulador), importación desde Project64, perfiles exportables. |
-| **AutoStop** | Vigilancia en vivo, modo simulación (no envía nada), ajustes de confirmación, registro de eventos, simulador de escenarios contra el detector real. |
-| **Perfiles y registros** | Perfiles (crear, duplicar, renombrar, importar/exportar sin rutas personales), copias de seguridad restaurables con verificación SHA-256, registro filtrable y exportación de diagnóstico. |
+| `TUSA64-Setup-<versión>.exe` | Instalador por usuario (no pide administrador). Accesos directos y desinstalador. |
+| `TUSA64-<versión>-portable-win-x64.zip` | Versión portátil: descomprime y ejecuta `TUSA64.exe`. Guarda los datos en `UserData\` junto al exe. |
+| `SHA256SUMS.txt` | Hashes para verificar las descargas (`Get-FileHash <archivo>` en PowerShell). |
 
-## Garantías de seguridad
+No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable no está firmado, Windows SmartScreen puede avisar la primera vez (*Más información → Ejecutar de todas formas*).
+
+**Primer uso recomendado**
+
+1. Abre **Configurar todo**, elige *Super Mario 64*, tu categoría y tu mando.
+2. Revisa el plan y pulsa *Aplicar*: todo lo que se modifica queda en una copia de seguridad.
+3. En **AutoStop**, pulsa *Ejecutar todas* en el simulador y prueba una run con **Modo simulación** activado.
+4. Cuando veas "Run terminada" en los eventos en el momento correcto, desactiva la simulación y a correr.
+
+## 🛡️ Garantías de seguridad
 
 * **Nada se modifica sin enseñártelo y sin copia de seguridad** (`%AppData%\TUSA64\backups`, con manifiesto y SHA-256). Restaurar elimina también los archivos que TUSA64 creó.
 * **Nunca se escribe en la ROM** ni en la memoria del emulador: la ROM solo se lee (cabecera/CRC) y la RAM se lee con `ReadProcessMemory`.
-* **No se escribe la configuración de Project64 mientras está abierto** (la reescribe al salir) ni la de LiveSplit mientras está abierto.
+* **No se escribe la configuración de Project64 ni la de LiveSplit mientras están abiertos** (ambos la reescriben al salir).
 * **Descargas solo por HTTPS** con SHA-256 comparado con el *digest* publicado por GitHub o con un hash que tú aportes; si no coincide, el archivo se borra. Las instalaciones se extraen solo en carpetas vacías y con protección *zip-slip*.
-* **AutoStop anti falsos positivos**: comprobación de versión del juego por firma en RAM, plausibilidad de los valores, flanco de subida, N lecturas consecutivas, timer en *Running*, un solo disparo (*latch*) hasta que el timer se reinicie, y cerrar el emulador **nunca** cuenta como final.
+* **AutoStop anti falsos positivos**: versión del juego comprobada por firma en RAM, valores plausibles, flanco de subida, N lecturas consecutivas, timer en *Running*, un solo disparo hasta que el timer se reinicie, y cerrar el emulador **nunca** cuenta como final.
 
-## Juegos incluidos
+## 🎮 Juegos y compatibilidad
 
-**Super Mario 64** (NTSC-U y NTSC-J): 0, 1, 16, 70 y 120 estrellas. Fin = tocar la Grand Star en *Bowser in the Sky* (acción `ACT_JUMBO_STAR_CUTSCENE`, nivel 34) con el número mínimo de estrellas de la categoría. Direcciones y firmas verificadas en la decompilación de SM64 y en STROOP; ver [docs/RESEARCH.md](docs/RESEARCH.md).
+**Super Mario 64** (NTSC-U y NTSC-J): 0, 1, 16, 70 y 120 estrellas. Fin = tocar la Grand Star en *Bowser in the Sky* (acción `ACT_JUMBO_STAR_CUTSCENE`, nivel 34) con el mínimo de estrellas de la categoría. Direcciones y firmas verificadas en la decompilación de SM64 y en STROOP ([docs/RESEARCH.md](docs/RESEARCH.md)). Se pueden añadir juegos sin tocar el núcleo con JSON o una DLL ([docs/MODULES.md](docs/MODULES.md)).
 
-Se pueden añadir juegos sin tocar el núcleo: definición de juego en JSON + módulo de detección en JSON (sin código) o DLL. Ver [docs/MODULES.md](docs/MODULES.md).
+| Componente | Soporte |
+|---|---|
+| Project64 3.0.x | Detección, plugins, AutoStop y **escritura de controles** (plugin Project64-Input). |
+| Project64 1.6 | Detección y AutoStop. Los controles **no** se tocan (otros plugins, configuración en el registro). |
+| Project64 4.x (desarrollo) | Detección. Los controles no se escriben (usa SDL). |
+| LiveSplit ≥ 1.8.29 | Servidor de comandos integrado: iniciar, split, deshacer, saltar, pausa, reinicio y final automático. |
+| LiveSplit 1.8.37 (última release) | Todo lo anterior. *Cambiar layout/splits por comando* necesita una versión posterior; usa *Abrir con el perfil*. |
+| Mandos | DualShock 4, DualSense, Xbox 360/One/Series, Switch Pro/Joy-Con, genéricos DirectInput y teclado. |
 
-## Limitaciones conocidas (honestas)
+## ⚠️ Limitaciones conocidas
 
-* **Controles**: TUSA64 solo escribe controles para el plugin **Project64-Input de Project64 3.0.x**, cuyo formato se verificó en su código fuente. Project64 1.6 (que el leaderboard de SM64 ha exigido históricamente) guarda su configuración en el registro y usa otros plugins de entrada: ahí TUSA64 **no toca** la configuración y te avisa; LiveSplit y AutoStop siguen funcionando. Project64 4.x (desarrollo) cambió a SDL y no se escribe.
-* **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen los parámetros reales (rango, zona muerta, rango N64).
-* **Layouts de LiveSplit**: los `.lsl` contienen datos binarios de .NET (fuentes serializadas), así que TUSA64 no los fabrica: importa, clona, asigna y cambia layouts existentes.
-* **Project64 no se descarga automáticamente**: no hay un canal oficial con hashes publicados; TUSA64 te lleva a la web oficial, calcula el SHA-256 del zip y lo instala de forma segura.
 * **SM64 PAL (EU) y Shindou** no están soportadas por AutoStop: no se ha podido verificar la dirección del nivel actual en esas versiones.
-* **AutoStop** busca la RAM de la N64 en el proceso del emulador por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador; se ha validado con la disposición de memoria de Project64 3.x (código fuente) y con simulaciones, no con todas las versiones de Project64. Usa el **modo simulación** la primera vez.
+* **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador; se validó con la disposición de memoria de Project64 3.x y con simulaciones, no con todas las versiones. Usa el **modo simulación** la primera vez.
+* **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen sus parámetros reales (rango, zona muerta, rango N64).
+* **Layouts de LiveSplit**: los `.lsl` contienen datos binarios de .NET, así que TUSA64 no los fabrica: importa, clona, asigna y abre layouts existentes.
+* **Project64 no se descarga solo**: no hay un canal oficial con hashes publicados; TUSA64 te lleva a la web oficial, calcula el SHA-256 del zip y lo instala de forma segura.
+* Es una **pre-versión 0.x**: el núcleo está cubierto por pruebas automáticas y la interfaz pasa una prueba de humo en Windows en cada build, pero aún no se ha probado en muchas máquinas. Los informes de errores son bienvenidos.
 
-## Compilar
+## 🔧 Compilar
 
 Requisitos: .NET 8 SDK. La app WPF se compila en Windows (y en Linux/macOS con `EnableWindowsTargeting`, ya activado).
 
@@ -53,14 +136,16 @@ dotnet publish src/Tusa64.App -c Release -r win-x64 --self-contained true -p:Pub
 iscc installer/TUSA64.iss
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) compila, ejecuta las pruebas, publica el `.exe` y genera el instalador en cada push.
+GitHub Actions (`.github/workflows/build.yml`) compila, ejecuta las pruebas, lanza la prueba de humo de la interfaz, genera las capturas, el `.exe` y el instalador en cada push, y adjunta los archivos a cada release publicada.
 
-Modo portátil: crea un archivo `portable.txt` junto a `TUSA64.exe` y los datos se guardarán en `UserData\` en lugar de `%AppData%\TUSA64`.
+Opciones útiles de `TUSA64.exe`: `--smoke-test` (recorre todas las secciones y falla ante cualquier error de enlace) y `--screenshots <carpeta>` (genera estas capturas). Con `portable.txt` junto al exe, los datos van a `UserData\`.
 
-## Documentación
+## 📚 Documentación
 
 * [Guía de usuario](docs/USER_GUIDE.md)
 * [Arquitectura](docs/ARCHITECTURE.md)
 * [Investigación y fuentes verificadas](docs/RESEARCH.md)
 * [Crear módulos de detección y juegos](docs/MODULES.md)
 * [Avisos de terceros](THIRD-PARTY-NOTICES.md)
+
+<sub>TUSA64 no está afiliado a Project64, LiveSplit, Nintendo ni speedrun.com. No incluye ROMs ni las modifica.</sub>

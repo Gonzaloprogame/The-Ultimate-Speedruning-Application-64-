@@ -44,7 +44,7 @@ Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en 
 ## 6. LiveSplit
 
 * TUSA64 se conecta por la *named pipe* que LiveSplit (≥ 1.8.29) abre siempre; no hace falta activar nada. El servidor TCP es opcional.
-* Con LiveSplit 1.8.37 (última release oficial) funcionan iniciar, split, deshacer, saltar, pausa, reinicio y el final automático de AutoStop. *Cambiar layout* y *Abrir splits en LiveSplit* por comando necesitan una versión posterior; con 1.8.37 usa *Abrir LiveSplit*, que pasa los splits y el layout por línea de comandos.
+* Con LiveSplit 1.8.37 (última release oficial) funcionan iniciar, split, deshacer, saltar, pausa, reinicio y el final automático de AutoStop. *Cambiar layout* y *Abrir splits en LiveSplit* por comando necesitan una versión posterior; con 1.8.37 usa *Abrir con el perfil*, que pasa los splits y el layout por línea de comandos.
 * *Usar mis splits* hace que el perfil use tu `.lss` sin modificarlo. Si no eliges uno, TUSA64 genera uno nuevo con los segmentos de la categoría.
 * Importa tu layout a la biblioteca y pulsa *Usar en el perfil*.
 
