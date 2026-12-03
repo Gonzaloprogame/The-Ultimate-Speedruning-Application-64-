@@ -1,0 +1,62 @@
+# Guía de usuario
+
+## 1. Instalación
+
+* **Instalador**: ejecuta `TUSA64-Setup-<versión>.exe` (no necesita permisos de administrador; se instala en tu perfil).
+* **Portátil**: descomprime `TUSA64.exe` y la carpeta `Data` donde quieras y crea un archivo vacío `portable.txt` al lado para guardar todo en `UserData\`.
+
+No hace falta instalar .NET: el ejecutable es autocontenido.
+
+## 2. Primer uso: "Configurar todo"
+
+1. **Juego**: elige el juego (incluido: Super Mario 64).
+2. **Categoría y versión**: p. ej. *16 Star* y *NTSC-U*. Se muestra la versión de Project64 que recomienda el reglamento.
+3. **Mando y rutas**: elige tu mando conectado (o un perfil genérico, o teclado), tu ROM (solo se lee) y, si no se detectan solos, las carpetas de Project64 y LiveSplit.
+4. **Revisar**: TUSA64 enseña cada comprobación (verde/amarillo/rojo) y cada cambio que haría en cada archivo.
+   * Si hay algo en rojo (p. ej. "Cierra Project64", "LiveSplit no encontrado", "ROM de otra versión") corrígelo y pulsa *Volver a comprobar*.
+5. **Aplicar y verificar**: confirma; se crea una copia de seguridad, se aplican los cambios, se releen y se ejecutan las simulaciones de AutoStop. Si todo está en verde aparece **Jugar**.
+6. **Jugar**: abre LiveSplit con tus splits/layout, Project64 con la ROM y empieza a vigilar AutoStop.
+
+## 3. Durante la run
+
+* Inicia el timer como siempre (tecla de LiveSplit o autosplitter).
+* Al tocar la Grand Star con las estrellas de la categoría, AutoStop salta los segmentos que falten y hace el *split* final; LiveSplit queda en *Ended*. Solo ocurre **una vez** por intento.
+* Al reiniciar el timer, AutoStop se rearma solo.
+* Si cierras Project64, AutoStop espera a que vuelva; no detiene el timer.
+
+## 4. Controles
+
+* **Generar desde plantilla**: crea la asignación estándar para tu mando a partir de SDL_GameControllerDB (A, B, Z en gatillo izquierdo, R en RB/R1, C en el stick derecho, stick y cruceta).
+* **Asignar**: pulsa el botón o mueve el stick (6 s). Encadena automáticamente con el siguiente control para remapear todo rápido. En teclado, `Esc` cancela.
+* **Prueba en tiempo real**: el punto del octágono muestra exactamente lo que recibirá el juego (−128…127) con tu rango y zona muerta.
+* **Aplicar a Project64**: escribe en `Project64.cfg` (solo Project64 3.0.x, con Project64 cerrado) y lo relee para verificar. **Cambiar de mando sin abrir Project64**: elige el otro dispositivo → *Generar desde plantilla* → *Aplicar a Project64*.
+* Con Project64 1.6 configura el mando en su propio plugin; TUSA64 no modifica esa versión.
+
+## 5. AutoStop: modo simulación
+
+Antes de tu primera run real:
+1. En **AutoStop**, ejecuta *Ejecutar todas* en Simulación: deben salir todas en verde.
+2. Marca **Modo simulación** e *Iniciar vigilancia*, juega hasta el final: verás "Run terminada" en los eventos pero LiveSplit no recibirá nada.
+3. Si todo es correcto, desmarca el modo simulación.
+
+Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en el perfil (la firma en RAM no coincide): AutoStop no actuará.
+
+## 6. LiveSplit
+
+* TUSA64 se conecta por la *named pipe* que LiveSplit (≥ 1.8.29) abre siempre; no hace falta activar nada. El servidor TCP es opcional.
+* *Usar mis splits* hace que el perfil use tu `.lss` sin modificarlo. Si no eliges uno, TUSA64 genera uno nuevo con los segmentos de la categoría.
+* Importa tu layout a la biblioteca y pulsa *Usar en el perfil*.
+
+## 7. Copias de seguridad y restauración
+
+**Perfiles y registros → Copias de seguridad**: cada operación que modifica archivos aparece aquí con su lista de archivos. *Restaurar* comprueba los SHA-256 y borra los archivos que TUSA64 creó. Cierra Project64 y LiveSplit antes de restaurar.
+
+## 8. Problemas frecuentes
+
+| Síntoma | Solución |
+|---|---|
+| LiveSplit "Abierto, sin servidor" | Actualiza LiveSplit a 1.8.29 o superior. |
+| "Esperando emulador" con el juego abierto | Comprueba que el proceso se llame `Project64`/`Project64d` (ajustable en `settings.json` → `emulatorProcessNames`) y que TUSA64 y Project64 se ejecutan con el mismo nivel de permisos. |
+| Mando "no conectado" | Pulsa ↻ en Controles. Si cambiaste de puerto USB, el GUID de DirectInput cambia: vuelve a *Aplicar a Project64*. |
+| Botones de mando Nintendo cruzados | Depende del driver; corrige con *Asignar*. |
+| Algo salió mal | **Exportar diagnóstico** (Perfiles y registros) genera un zip con registro y perfil sin rutas personales. |
