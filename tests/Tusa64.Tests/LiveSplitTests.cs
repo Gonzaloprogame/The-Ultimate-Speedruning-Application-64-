@@ -170,6 +170,14 @@ public class LiveSplitClientTests
         await Assert.ThrowsAsync<LiveSplitUnavailableException>(() => client.GetPhaseAsync());
         Assert.False(await client.PingAsync());
     }
+
+    [Theory]
+    [InlineData("1.0.0+683cd60a9f3fe2dc31a5054c6d10f5d71f2e6ae1", null)]
+    [InlineData("1.0.0.0", null)]
+    [InlineData("1.8.38+abc", "1.8.38")]
+    [InlineData(null, null)]
+    public void InstallVersionDropsBuildMetadataAndPlaceholder(string? raw, string? expected) =>
+        Assert.Equal(expected, LiveSplitInstallation.NormalizeVersion(raw));
 }
 
 public class LiveSplitFilesTests

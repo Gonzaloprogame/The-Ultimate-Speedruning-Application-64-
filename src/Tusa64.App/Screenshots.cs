@@ -31,6 +31,8 @@ internal static class Screenshots
             content.Height = Height;
             content.HorizontalAlignment = HorizontalAlignment.Left;
             content.VerticalAlignment = VerticalAlignment.Top;
+            // Let the window grow to the content so it is not clipped by a smaller client area.
+            window.SizeToContent = SizeToContent.WidthAndHeight;
             if (!string.IsNullOrEmpty(liveSplitDir))
                 state.Host.SaveSettings(state.Host.Settings with { LiveSplitDirectory = liveSplitDir });
 
@@ -82,7 +84,7 @@ internal static class Screenshots
         root.UpdateLayout();
         var visual = new DrawingVisual();
         using (var ctx = visual.RenderOpen())
-            ctx.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.Fill }, null, new Rect(0, 0, Width * Scale, Height * Scale));
+            ctx.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.Fill, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, Width, Height) }, null, new Rect(0, 0, Width * Scale, Height * Scale));
         var bmp = new RenderTargetBitmap((int)(Width * Scale), (int)(Height * Scale), 96, 96, PixelFormats.Pbgra32);
         bmp.Render(visual);
         var encoder = new PngBitmapEncoder();

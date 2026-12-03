@@ -215,7 +215,7 @@ public sealed class ConfigureEverythingService
         plan.LiveSplitInstall = ls;
         checks.Add(ls is null
             ? CheckResult.Fail("LiveSplit", "LiveSplit no encontrado. Selecciona su carpeta o instálalo desde el asistente.")
-            : CheckResult.Ok("LiveSplit", $"LiveSplit {ls.Version} en {ls.Directory}"));
+            : CheckResult.Ok("LiveSplit", ls.Version is null ? $"LiveSplit en {ls.Directory}" : $"LiveSplit {ls.Version} en {ls.Directory}"));
 
         var splits = profile.LiveSplit.SplitsPath;
         if (string.IsNullOrEmpty(splits))

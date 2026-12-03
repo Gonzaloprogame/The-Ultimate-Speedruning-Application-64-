@@ -44,7 +44,7 @@ public sealed partial class LiveSplitViewModel : PageViewModel
             Install = LiveSplitInstallation.FromDirectory(State.Host.Settings.LiveSplitDirectory) ?? LiveSplitInstallation.Detect();
             InstallInfo = Install is null
                 ? "LiveSplit no encontrado. Elige su carpeta o descárgalo (GitHub oficial, hash verificado)."
-                : $"LiveSplit {Install.Version ?? "?"} en {Install.Directory}";
+                : Install.Version is null ? $"LiveSplit en {Install.Directory}" : $"LiveSplit {Install.Version} en {Install.Directory}";
             if (Install is not null && Install.Directory != State.Host.Settings.LiveSplitDirectory)
                 State.Host.SaveSettings(State.Host.Settings with { LiveSplitDirectory = Install.Directory });
         });

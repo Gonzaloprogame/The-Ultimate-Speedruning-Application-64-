@@ -17,7 +17,19 @@ public static class LiveSplitInstallation
         if (!File.Exists(exe)) return null;
         string? version = null;
         try { version = FileVersionInfo.GetVersionInfo(exe).ProductVersion; } catch { }
+        version = NormalizeVersion(version);
         return new LiveSplitInstall(directory, exe, version);
+    }
+
+    /// <summary>
+    /// Official LiveSplit builds stamp the executable as "1.0.0+&lt;commit&gt;" (observed in the 1.8.37 release), which
+    /// says nothing about the release. Drop the build metadata and hide the placeholder 1.0.0.
+    /// </summary>
+    public static string? NormalizeVersion(string? productVersion)
+    {
+        if (string.IsNullOrWhiteSpace(productVersion)) return null;
+        var v = productVersion.Split('+')[0].Trim();
+        return v is "" or "1.0.0" or "1.0.0.0" ? null : v;
     }
 
     /// <summary>Look at a running LiveSplit process first, then common folders.</summary>
