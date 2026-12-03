@@ -56,6 +56,7 @@ public sealed partial class WizardViewModel : PageViewModel
     [ObservableProperty] private bool readyToPlay;
     [ObservableProperty] private string summary = "";
 
+    public int StepNumber => Step + 1;
     public bool IsStep0 => Step == 0;
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
@@ -63,6 +64,7 @@ public sealed partial class WizardViewModel : PageViewModel
 
     partial void OnStepChanged(int value)
     {
+        OnPropertyChanged(nameof(StepNumber));
         OnPropertyChanged(nameof(IsStep0));
         OnPropertyChanged(nameof(IsStep1));
         OnPropertyChanged(nameof(IsStep2));

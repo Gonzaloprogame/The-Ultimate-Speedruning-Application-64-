@@ -12,7 +12,7 @@
                 <Border Style="{StaticResource Chip}"><TextBlock Text="3 · Mando y rutas"/></Border>
                 <Border Style="{StaticResource Chip}"><TextBlock Text="4 · Revisar, aplicar y verificar"/></Border>
                 <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource Muted}">
-                    <Run Text="Paso actual:"/> <Run Text="{Binding Step, Mode=OneWay}"/><Run Text=" de 3"/>
+                    <Run Text="Paso actual:"/> <Run Text="{Binding StepNumber, Mode=OneWay}"/><Run Text=" de 4"/>
                 </TextBlock>
             </StackPanel>
         </StackPanel>
