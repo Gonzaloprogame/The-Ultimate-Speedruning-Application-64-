@@ -1,0 +1,188 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Tusa64.AutoStop.Engine;
+using Tusa64.AutoStop.Simulation;
+using Tusa64.Core.Logging;
+
+namespace Tusa64.App.ViewModels;
+
+public sealed record ScenarioItem(string Name, string Description, string File, SimulationScenario Scenario)
+{
+    public string Display => $"{Name}  [{Scenario.GameId}/{Scenario.CategoryId}/{Scenario.VersionId}]";
+}
+
+public sealed record EngineEvent(DateTime Time, string Status, string Detail);
+
+public sealed partial class AutoStopViewModel : PageViewModel
+{
+    public AutoStopViewModel(AppState state) : base(state)
+    {
+        state.Session.EngineStatusChanged += s => state.Dispatcher.BeginInvoke(() => OnSnapshot(s));
+        state.Session.RunFinished += f => state.Dispatcher.BeginInvoke(() =>
+            Events.Insert(0, new EngineEvent(DateTime.Now, f.TimerStopped ? "FIN — timer detenido" : "FIN — " + f.Outcome, f.Detail)));
+    }
+
+    public override string Title => "AutoStop";
+
+    public ObservableCollection<ScenarioItem> Scenarios { get; } = new();
+    public ObservableCollection<string> Trace { get; } = new();
+    public ObservableCollection<EngineEvent> Events { get; } = new();
+
+    [ObservableProperty] private string status = "Detenido";
+    [ObservableProperty] private string detail = "";
+    [ObservableProperty] private string detectorInfo = "";
+    [ObservableProperty] private bool running;
+    [ObservableProperty] private bool dryRun;
+    [ObservableProperty] private int confirmSamples = 2;
+    [ObservableProperty] private int pollIntervalMs = 16;
+    [ObservableProperty] private bool requireRunningTimer = true;
+    [ObservableProperty] private bool enabledInProfile = true;
+    [ObservableProperty] private ScenarioItem? selectedScenario;
+    [ObservableProperty] private string simulationResult = "";
+    [ObservableProperty] private bool busy;
+
+    public override void OnShown()
+    {
+        LoadProfileSettings();
+        LoadScenarios();
+        Running = State.Session.Engine is not null;
+        if (State.Session.Engine is { } e) OnSnapshot(e.Snapshot);
+    }
+
+    private void OnSnapshot(EngineSnapshot s)
+    {
+        Status = MainViewModel.EngineText(s.Status);
+        Detail = $"{s.Detail}  · detector: {s.LastDetectorState} · timer: {s.TimerPhase}";
+        Running = State.Session.Engine is not null;
+        if (Events.Count == 0 || Events[0].Status != Status)
+        {
+            Events.Insert(0, new EngineEvent(DateTime.Now, Status, s.Detail));
+            while (Events.Count > 200) Events.RemoveAt(Events.Count - 1);
+        }
+    }
+
+    private void LoadProfileSettings()
+    {
+        var p = State.ActiveProfile;
+        if (p is null) { DetectorInfo = "Sin perfil activo."; return; }
+        ConfirmSamples = p.AutoStop.ConfirmSamples;
+        PollIntervalMs = p.AutoStop.PollIntervalMs;
+        RequireRunningTimer = p.AutoStop.RequireRunningTimer;
+        EnabledInProfile = p.AutoStop.Enabled;
+        var game = State.Host.Games.Find(p.GameId);
+        var module = game is null ? null : State.Host.Detectors.Find(game.ModuleId);
+        var cat = module?.Categories.FirstOrDefault(c => c.Id == p.CategoryId);
+        DetectorInfo = module is null
+            ? "No hay módulo detector para este juego."
+            : $"{module.GameName} · módulo v{module.ModuleVersion} · {cat?.Name ?? p.CategoryId} [{p.VersionId}]\nCondición de fin: {cat?.FinishCondition ?? "?"}";
+    }
+
+    [RelayCommand]
+    private void SaveSettings()
+    {
+        var p = State.ActiveProfile;
+        if (p is null) return;
+        State.SaveProfile(p with
+        {
+            AutoStop = p.AutoStop with
+            {
+                Enabled = EnabledInProfile,
+                ConfirmSamples = Math.Clamp(ConfirmSamples, 1, 30),
+                PollIntervalMs = Math.Clamp(PollIntervalMs, 5, 200),
+                RequireRunningTimer = RequireRunningTimer,
+            },
+        });
+        State.Notify("Ajustes de AutoStop guardados.", NotifyLevel.Success);
+    }
+
+    [RelayCommand]
+    private async Task StartAsync()
+    {
+        var p = State.ActiveProfile;
+        if (p is null) { State.Notify("No hay perfil activo.", NotifyLevel.Warning); return; }
+        await State.RunSafeAsync("Iniciar AutoStop", async () =>
+        {
+            Events.Clear();
+            await State.Session.StartAutoStopAsync(p, DryRun);
+            Running = true;
+            State.Notify(DryRun ? "AutoStop en modo simulación: detecta pero no envía nada a LiveSplit." : "AutoStop vigilando.", NotifyLevel.Success);
+        });
+    }
+
+    [RelayCommand]
+    private async Task StopAsync()
+    {
+        await State.RunSafeAsync("Detener AutoStop", () => State.Session.StopAutoStopAsync());
+        Running = false;
+        Status = "Detenido";
+    }
+
+    [RelayCommand]
+    private void Rearm() => State.Session.Engine?.Rearm("manual (usuario)");
+
+    private void LoadScenarios()
+    {
+        Scenarios.Clear();
+        var dirs = new[] { Path.Combine(State.Host.Paths.BundledData, "simulations"), Path.Combine(State.Host.Paths.Root, "simulations") };
+        foreach (var dir in dirs.Where(Directory.Exists))
+            foreach (var f in Directory.EnumerateFiles(dir, "*.json").OrderBy(x => x))
+            {
+                try
+                {
+                    var s = SimulationScenario.Load(f);
+                    Scenarios.Add(new ScenarioItem(s.Name, s.Description, f, s));
+                }
+                catch (Exception ex) { State.Log.Warn($"Invalid scenario {f}: {ex.Message}"); }
+            }
+        var p = State.ActiveProfile;
+        SelectedScenario = Scenarios.FirstOrDefault(s => p is not null && s.Scenario.GameId == p.GameId && s.Scenario.CategoryId == p.CategoryId) ?? Scenarios.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private async Task RunSimulationAsync()
+    {
+        var item = SelectedScenario;
+        if (item is null) return;
+        Busy = true;
+        Trace.Clear();
+        await State.RunSafeAsync("Simulación", async () =>
+        {
+            var s = item.Scenario;
+            var game = State.Host.Games.Find(s.GameId);
+            var module = State.Host.Detectors.Find(game?.ModuleId ?? s.GameId) ?? throw new InvalidOperationException($"No hay módulo para '{s.GameId}'");
+            var detector = module.CreateDetector(s.CategoryId, s.VersionId);
+            var lines = new List<string>();
+            var result = await Task.Run(() => SimulationRunner.RunAsync(s, detector, LogHub.Null, l => { lock (lines) lines.Add(l); }));
+            foreach (var l in result.Trace.Count > 0 ? result.Trace : lines) Trace.Add(l);
+            SimulationResult = result.Passed
+                ? $"✔ Superada: {result.FinishCommands} orden(es) de fin (esperadas {s.ExpectedFinishCommands})."
+                : $"✖ Fallida: {result.FinishCommands} orden(es) de fin (esperadas {s.ExpectedFinishCommands}).";
+        });
+        Busy = false;
+    }
+
+    [RelayCommand]
+    private async Task RunAllSimulationsAsync()
+    {
+        Busy = true;
+        int passed = 0, total = 0;
+        Trace.Clear();
+        await State.RunSafeAsync("Simulaciones", async () =>
+        {
+            foreach (var item in Scenarios)
+            {
+                var s = item.Scenario;
+                var game = State.Host.Games.Find(s.GameId);
+                var module = State.Host.Detectors.Find(game?.ModuleId ?? s.GameId);
+                if (module is null) { Trace.Add($"– {s.Name}: sin módulo"); continue; }
+                total++;
+                var r = await Task.Run(() => SimulationRunner.RunAsync(s, module.CreateDetector(s.CategoryId, s.VersionId), LogHub.Null));
+                if (r.Passed) passed++;
+                Trace.Add($"{(r.Passed ? "✔" : "✖")} {s.Name}: {r.FinishCommands}/{s.ExpectedFinishCommands}");
+            }
+        });
+        SimulationResult = $"{passed}/{total} simulaciones superadas.";
+        Busy = false;
+    }
+}

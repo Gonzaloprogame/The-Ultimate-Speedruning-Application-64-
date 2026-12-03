@@ -1,0 +1,24 @@
+{
+  // Super Mario 64 — bundled game library entry. Categories must match the "sm64" AutoStop module.
+  "id": "sm64",
+  "name": "Super Mario 64",
+  "detectorModule": "sm64",
+  "regions": [
+    { "versionId": "US", "name": "NTSC-U (USA)", "romCrc1": "0x635A2BFF", "romCrc2": "0x8B022326" },
+    { "versionId": "JP", "name": "NTSC-J (Japón)", "romCrc1": "0x4EAA3D0E", "romCrc2": "0x74757C24" }
+  ],
+  "categories": [
+    { "id": "120star", "name": "120 Star", "splits": [ "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Tippy", "Bowser in the Sky" ] },
+    { "id": "70star", "name": "70 Star", "splits": [ "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Bowser in the Sky" ] },
+    { "id": "16star", "name": "16 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ] },
+    { "id": "1star", "name": "1 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ] },
+    { "id": "0star", "name": "0 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ] }
+  ],
+  "emulator": {
+    "project64Versions": [ "1.6" ],
+    "notes": "El leaderboard de SM64 ha exigido históricamente Project64 1.6 para runs en emulador (moderadores: tiempos de carga consistentes). Comprueba siempre el reglamento actual antes de enviar una run.",
+    "rulesUrl": "https://www.speedrun.com/sm64",
+    // Intentionally empty: TUSA64 ships no emulator setting it cannot justify with a verifiable source.
+    "project64Settings": []
+  }
+}

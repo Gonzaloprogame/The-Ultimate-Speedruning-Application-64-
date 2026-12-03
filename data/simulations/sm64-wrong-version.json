@@ -1,0 +1,10 @@
+{
+  "name": "SM64: memoria de la versión US con detector JP nunca detiene",
+  "gameId": "sm64", "categoryId": "16star", "versionId": "JP",
+  "expectedFinishCommands": 0,
+  "steps": [
+    { "description": "Datos US", "setTimer": "running", "ticks": 5,
+      "writes": [ { "address": "0x802F0000", "type": "u32", "value": "0xC58400A4" }, { "address": "0x8032DDF8", "type": "s16", "value": 34 }, { "address": "0x8033B21A", "type": "s16", "value": 16 }, { "address": "0x8033B17C", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Grand Star (US)", "ticks": 10, "writes": [ { "address": "0x8033B17C", "type": "u32", "value": "0x00001909" } ] }
+  ]
+}

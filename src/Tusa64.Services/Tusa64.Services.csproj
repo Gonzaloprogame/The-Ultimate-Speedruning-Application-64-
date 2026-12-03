@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Tusa64.Services</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tusa64.Core\Tusa64.Core.csproj" />
+    <ProjectReference Include="..\Tusa64.Sdk\Tusa64.Sdk.csproj" />
+    <ProjectReference Include="..\Tusa64.Memory\Tusa64.Memory.csproj" />
+    <ProjectReference Include="..\Tusa64.AutoStop\Tusa64.AutoStop.csproj" />
+    <ProjectReference Include="..\Tusa64.LiveSplit\Tusa64.LiveSplit.csproj" />
+    <ProjectReference Include="..\Tusa64.Project64\Tusa64.Project64.csproj" />
+    <ProjectReference Include="..\Tusa64.Input\Tusa64.Input.csproj" />
+    <ProjectReference Include="..\Tusa64.Profiles\Tusa64.Profiles.csproj" />
+    <ProjectReference Include="..\Tusa64.Installer\Tusa64.Installer.csproj" />
+    <ProjectReference Include="..\Tusa64.Games.SuperMario64\Tusa64.Games.SuperMario64.csproj" />
+  </ItemGroup>
+</Project>

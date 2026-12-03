@@ -1,0 +1,11 @@
+{
+  "name": "SM64 JP 16 Star: detección con direcciones japonesas",
+  "gameId": "sm64", "categoryId": "16star", "versionId": "JP",
+  "expectedFinishCommands": 1,
+  "steps": [
+    { "description": "Pelea final (JP)", "setTimer": "running", "ticks": 5,
+      "writes": [ { "address": "0x802F0000", "type": "u32", "value": "0x27BD0020" }, { "address": "0x8032CE98", "type": "s16", "value": 34 },
+                  { "address": "0x80339EAA", "type": "s16", "value": 16 }, { "address": "0x80339E0C", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Grand Star", "ticks": 10, "writes": [ { "address": "0x80339E0C", "type": "u32", "value": "0x00001909" } ] }
+  ]
+}

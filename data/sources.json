@@ -1,0 +1,23 @@
+{
+  "tools": [
+    {
+      "id": "livesplit",
+      "name": "LiveSplit",
+      "kind": "gitHubRelease",
+      "repository": "LiveSplit/LiveSplit",
+      "assetPattern": "^LiveSplit_[0-9.]+\\.zip$",
+      "officialPage": "https://livesplit.org/downloads/",
+      "notes": "Releases oficiales en GitHub. El servidor de comandos (pipe/TCP) está integrado desde LiveSplit 1.8.29.",
+      "knownSha256": {}
+    },
+    {
+      "id": "project64",
+      "name": "Project64",
+      "kind": "manual",
+      "repository": "project64/project64",
+      "officialPage": "https://www.pj64-emu.com/",
+      "notes": "Descarga la versión ZIP (portable) desde la web oficial o el repositorio oficial; se han reportado problemas con instaladores de terceros. TUSA64 calcula y muestra el SHA-256 del archivo y lo extrae en una carpeta vacía. Project64 1.6 no tiene distribución oficial vigente: usa el paquete enlazado en los recursos de tu leaderboard.",
+      "knownSha256": {}
+    }
+  ]
+}

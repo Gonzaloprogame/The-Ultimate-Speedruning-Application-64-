@@ -1,0 +1,85 @@
+<UserControl x:Class="Tusa64.App.Views.Project64View"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22">
+            <TextBlock Style="{StaticResource H1}" Text="Project64"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,16"
+                       Text="Detección, plugins y configuración. Cada cambio crea antes una copia de seguridad de Project64.cfg. TUSA64 nunca toca tu ROM ni las partidas guardadas."/>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Instalación"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Elegir carpeta…" Command="{Binding BrowseCommand}"/>
+                        <Button DockPanel.Dock="Right" Content="Buscar" Command="{Binding DetectCommand}"/>
+                        <ComboBox ItemsSource="{Binding Installs}" SelectedItem="{Binding Selected}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock><Run Text="Project64 "/><Run Text="{Binding DisplayVersion, Mode=OneWay}"/><Run Text=" — "/><Run Text="{Binding Directory, Mode=OneWay}"/></TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Details}" Margin="0,4,0,8"/>
+                    <TextBlock Text="{Binding Recommendation}" Foreground="{StaticResource WarningBrush}" Margin="0,0,0,8"
+                               Visibility="{Binding Recommendation, Converter={StaticResource NullToVis}}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Abrir Project64 (con la ROM del perfil)" Command="{Binding LaunchCommand}"/>
+                        <Button Content="Abrir carpeta" Command="{Binding OpenFolderCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEditConfig}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Plugins"/>
+                    <ItemsControl ItemsSource="{Binding Slots}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Available}" SelectedItem="{Binding Selected}"/>
+                                    <TextBlock Grid.Column="2" Style="{StaticResource Muted}" VerticalAlignment="Center">
+                                        <Run Text="Actual: "/><Run Text="{Binding Current, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="Guardar plugins" Style="{StaticResource Primary}" HorizontalAlignment="Left" Command="{Binding SavePluginsCommand}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Instalar Project64"/>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Descarga Project64 desde su web oficial (versión .zip, sin instalador con publicidad). Para el leaderboard de algunos juegos se exige una versión concreta: revisa las reglas en la sección Juegos. TUSA64 calcula el SHA-256, lo compara con un hash conocido o el que indiques, y lo extrae en una carpeta vacía (nunca sobre una instalación existente)."/>
+                    <TextBlock Text="{Binding SourceNotes}" Style="{StaticResource Muted}" Margin="0,0,0,8" Visibility="{Binding SourceNotes, Converter={StaticResource NullToVis}}"/>
+                    <Button Content="Abrir web oficial" Command="{Binding OpenOfficialPageCommand}" HorizontalAlignment="Left"/>
+                    <Label Content="Zip descargado"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding PickZipCommand}"/>
+                        <TextBox Text="{Binding ZipPath}" IsReadOnly="True"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Mono}" Text="{Binding ZipHash, StringFormat='SHA-256: {0}'}" Visibility="{Binding ZipHash, Converter={StaticResource NullToVis}}" Margin="0,0,0,8"/>
+                    <Label Content="SHA-256 esperado (opcional, copiado de la fuente oficial)"/>
+                    <TextBox Text="{Binding ExpectedHash, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"/>
+                    <Label Content="Carpeta de destino (vacía)"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding PickInstallTargetCommand}"/>
+                        <TextBox Text="{Binding InstallTarget}" IsReadOnly="True"/>
+                    </DockPanel>
+                    <ProgressBar IsIndeterminate="True" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
+                    <Button Content="Verificar e instalar" Style="{StaticResource Primary}" HorizontalAlignment="Left" Command="{Binding InstallFromZipCommand}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

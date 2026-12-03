@@ -1,0 +1,67 @@
+# Investigación y fuentes verificadas
+
+Regla del proyecto: **ninguna API, dirección de memoria ni compatibilidad se da por buena sin una fuente comprobable.**
+Cada dato de esta tabla se leyó en el código fuente o en documentación oficial (fecha de consulta: diciembre de 2026). Si algo no se pudo verificar, está marcado como limitación y TUSA64 no lo usa.
+
+## LiveSplit
+
+| Dato | Fuente |
+|---|---|
+| Servidor de comandos integrado en el núcleo desde **1.8.29** (antes era el componente *LiveSplit Server*). | Notas de la versión 1.8.29 (`newreleases.io/project/github/LiveSplit/LiveSplit/release/1.8.29`), `livesplit.org/downloads` |
+| Named pipe `\\.\pipe\LiveSplit` iniciada siempre al abrir LiveSplit; TCP (puerto por defecto **16834**) y WebSocket según el ajuste `ServerStartup` (`Off=0, TCP=1, Websocket=2, PreviousState=3`) y `ServerPort`. | `src/LiveSplit.View/View/TimerForm.cs` (`Server.StartNamedPipe()`), `src/LiveSplit.Core/Server/CommandServer.cs` |
+| Protocolo de líneas de texto. Órdenes usadas: `starttimer`, `split`, `unsplit`, `skipsplit`, `pause`, `resume`, `reset`, `getcurrenttimerphase` (`NotRunning`/`Running`/`Ended`/`Paused`), `getsplitindex`, `getsplitcount`, `getlivesplitversion`, `switchlayout`, `switchsplits`. | `src/LiveSplit.Core/Server/CommandServer.cs` (rama principal, commit `51f8ff1`) |
+| Línea de comandos `LiveSplit.exe -s <splits> -l <layout>`. | `src/LiveSplit.View/Program.cs` / `TimerForm` |
+| `settings.cfg` (XML `<Settings>`) se reescribe al cerrar → TUSA64 solo lo modifica con LiveSplit cerrado. | `src/LiveSplit.View/View/TimerForm.cs` |
+| Splits `.lss` = XML `<Run version="1.7.0">`; layouts `.lsl` contienen fuentes serializadas con `BinaryFormatter` → TUSA64 no genera layouts. | `src/LiveSplit.Core/Model/RunSavers/XMLRunSaver.cs`, `src/LiveSplit.Core/UI/LayoutSavers/XMLLayoutSaver.cs` |
+| Releases oficiales en GitHub con archivo `LiveSplit_<versión>.zip`; la API de releases publica `digest: sha256:…` por archivo. | `github.com/LiveSplit/LiveSplit/releases`, documentación de la API REST de GitHub |
+
+**Cómo termina TUSA64 una run:** si el timer está `Running`, avanza con `skipsplit` hasta el último segmento y envía `split`; después lee la fase hasta confirmar `Ended`. Nunca envía `split` si el timer no está en marcha.
+
+## Project64
+
+| Dato | Fuente |
+|---|---|
+| Configuración en `Config\Project64.cfg` (INI). Claves de plugins en `[Plugin]`: `Graphics Dll`, `Audio Dll`, `Controller Dll`, `RSP Dll`; valores por defecto `GFX\Project64-Video.dll`, `Audio\Project64-Audio.dll`, `Input\Project64-Input.dll`, `RSP\Project64-RSP.dll`. | `Source/Project64-core/Settings.cpp` (etiqueta `3.0.1-5664-2df3434`) |
+| Ajustes de los plugins guardados en el mismo archivo; el plugin de entrada usa la sección `[Input\Controller N]`. | `Source/Settings/Settings.cpp`, `Source/Project64-input/InputSettings.cpp` |
+| Formato de cada botón en 3.0.1: `"{GUID} %02X %u %u"` = GUID del dispositivo DirectInput, *offset*, eje/dirección y tipo (`0` sin asignar, `1` botón, `2` eje, `3` POV, `4` slider, `5` tecla, `6` botón de ratón, `7` eje de ratón). Teclado = `GUID_SysKeyboard` con códigos DIK. Claves `Present`, `Plugin` (pak: 1 ninguno, 2 Memory Pak, 3 Rumble, 4 Transfer, 5 Raw), `Range`, `Deadzone` (25 por defecto), `RealN64Range`, `Remove Duplicate`. **No existe ajuste de sensibilidad** en 3.0.1. | `Source/Project64-input/InputSettings.cpp`, `Button.h`, `DirectInput.cpp` |
+| Matemática del stick (zona muerta radial con `0x8000`, escala de diagonales "rango real N64", recorte a ±32767, división por 258) y umbrales de botones analógicos (16383 / 49150, ventana POV ±5675). Replicada en `Pj64InputMath` para la prueba en tiempo real. | `Source/Project64-input/DirectInput.cpp` |
+| Project64 4.x (desarrollo) cambia a SDL con otro GUID y *scancodes*: **no soportado para escritura**. | Rama `develop`, `Source/Project64-input/` |
+| La ROM se pasa como argumento posicional. | `Source/Project64/UserInterface/…/AppInit.cpp` (`ParseCommand`) |
+| RDRAM reservada con `AllocateAddressSpace` y accedida por palabras de 32 bits en orden del host (`m_RDRAM[addr ^ 3]` para bytes). | `Source/Project64-core/N64System/Mips/MemoryVirtualMem.cpp` |
+| Project64 1.6 guarda la configuración en el registro de Windows → TUSA64 no la modifica. | Comportamiento documentado de 1.x; código 1.6 no publicado en el repositorio actual |
+| El leaderboard de SM64 ha exigido históricamente Project64 1.6 para runs en emulador. | Foros de speedrun.com (`speedrun.com/posts/m3eam`, `speedrun.com/posts/1a5x5`) — **revisa siempre las reglas vigentes** |
+| El instalador oficial de Project64 ha incluido ofertas de terceros → TUSA64 recomienda el zip. | Wikipedia (Project64), `sourceforge.net/projects/project64/files/` |
+
+## Super Mario 64
+
+| Dato | US | JP | Fuente |
+|---|---|---|---|
+| CRC de ROM (`Project64.rdb`) | `635A2BFF-8B022326` | `4EAA3D0E-74757C24` | `Config/Project64.rdb` del repositorio de Project64 |
+| Firma de versión en RAM (`0x802F0000`) | `0xC58400A4` | `0x27BD0020` | STROOP `STROOP/Structs/Configurations/RomVersionConfig.cs` |
+| Estructura de Mario (`gMarioStates`) | `0x8033B170` | `0x80339E00` | STROOP `STROOP/Structs/Configurations/MarioConfig.cs`, `STROOP/Mappings/MappingUS.map` |
+| `action` = Mario + `0x0C`; `numStars` = Mario + `0xAA` | `0x8033B17C` / `0x8033B21A` | `0x80339E0C` / `0x80339EAA` | `include/types.h` (`struct MarioState`) |
+| Nivel actual (`gCurrLevelNum`) | `0x8032DDF8` | `0x8032CE98` | STROOP `STROOP/Config/MiscData.xml` ("Stage Index"), `MappingUS.map` |
+| `LEVEL_BOWSER_3` = 34 | | | `levels/level_defines.h` (34.º nivel de la lista, `KUPPA3`) |
+| `ACT_JUMBO_STAR_CUTSCENE` = `0x1909`, asignada al tocar la Grand Star | | | `include/sm64.h`, `src/game/interaction.c` |
+| `osMemSize` en `0x80000318` (4 MB / 8 MB) | | | `lib/asm/parameters.s` (libultra) |
+
+**Condición de fin (todas las categorías):** nivel 34 **y** acción `0x1909` (flanco de subida) **y** estrellas ≥ mínimo de la categoría (0/1/16/70/120), con la firma de versión correcta y valores plausibles. EU y Shindou: no se ha podido verificar `gCurrLevelNum` en una fuente fiable → no soportadas.
+
+## Localización de la RAM de la N64 en el proceso del emulador
+
+En lugar de depender de direcciones internas de una versión concreta de Project64, TUSA64:
+1. Enumera las regiones de memoria *committed* y de lectura/escritura del proceso (≥ 4 MB) con `VirtualQueryEx`.
+2. Acepta como candidata la que tiene `osMemSize` (0x318) = 0x400000 u 0x800000 respetando el orden de palabras de Project64.
+3. Confirma el juego y la versión con la firma en RAM del módulo antes de evaluar ninguna condición.
+
+Si el emulador se cierra o la región deja de ser válida, el motor se desconecta y vuelve a buscar; nunca lo interpreta como fin de la run.
+
+## Mandos
+
+| Dato | Fuente |
+|---|---|
+| Mapeos de botones/ejes de DS4 (`054C:05C4/09CC/0BA0`), DualSense (`054C:0CE6/0DF2`), Xbox 360 (`045E:028E/0291/0719`), Xbox One/Series (`045E:02D1/02DD/02E3/02EA/02FD/0B00/0B05/0B12/0B13/0B20/0B22`), Switch Pro (`057E:2009`), Joy-Con (`057E:2006/2007`) para Windows. | [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) (zlib) |
+| GUID de producto DirectInput: `Data1 = (PID << 16) | VID`. Los ejes `aN` de SDL son el N-ésimo eje DirectInput presente ordenado por *offset*. | SDL `src/joystick/windows/SDL_dinputjoystick.c` |
+| Lectura de mandos con DirectInput 8 (`Vortice.DirectInput` 3.8.2), modo *background + non-exclusive* para no quitarle el mando a Project64. | API comprobada por reflexión sobre el paquete |
+
+Los mandos de Nintendo cambian de distribución según el driver (Bluetooth, USB, Steam Input): TUSA64 avisa y pide comprobar cada botón en la prueba en tiempo real.

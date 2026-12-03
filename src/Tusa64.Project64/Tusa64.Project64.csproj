@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Tusa64.Project64</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tusa64.Core\Tusa64.Core.csproj" />
+    <ProjectReference Include="..\Tusa64.Input\Tusa64.Input.csproj" />
+  </ItemGroup>
+</Project>

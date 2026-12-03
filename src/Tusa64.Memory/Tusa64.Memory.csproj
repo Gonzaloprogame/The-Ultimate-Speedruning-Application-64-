@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Tusa64.Memory</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tusa64.Sdk\Tusa64.Sdk.csproj" />
+    <ProjectReference Include="..\Tusa64.Core\Tusa64.Core.csproj" />
+  </ItemGroup>
+</Project>

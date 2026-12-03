@@ -1,0 +1,172 @@
+<UserControl x:Class="Tusa64.App.Views.WizardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="28,22">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Style="{StaticResource H1}" Text="Configurar todo"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14"
+                       Text="Elige juego, categoría y mando. TUSA64 prepara Project64, los controles, LiveSplit y AutoStop, te enseña cada cambio antes de hacerlo y lo verifica antes de dejarte jugar."/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Border Style="{StaticResource Chip}"><TextBlock Text="1 · Juego"/></Border>
+                <Border Style="{StaticResource Chip}"><TextBlock Text="2 · Categoría"/></Border>
+                <Border Style="{StaticResource Chip}"><TextBlock Text="3 · Mando y rutas"/></Border>
+                <Border Style="{StaticResource Chip}"><TextBlock Text="4 · Revisar, aplicar y verificar"/></Border>
+                <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource Muted}">
+                    <Run Text="Paso actual:"/> <Run Text="{Binding StepNumber, Mode=OneWay}"/><Run Text=" de 4"/>
+                </TextBlock>
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Margin="0,0,0,10" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}"/>
+            <Button Content="← Atrás" Command="{Binding BackCommand}" Visibility="{Binding IsStep0, Converter={StaticResource InvBoolToVis}}"/>
+            <Button Content="Empezar de nuevo" Command="{Binding RestartCommand}" Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Siguiente →" Style="{StaticResource Primary}" Command="{Binding NextCommand}"
+                        Visibility="{Binding IsStep3, Converter={StaticResource InvBoolToVis}}" IsEnabled="{Binding Busy, Converter={StaticResource InvBool}}"/>
+                <Button Content="Volver a comprobar" Command="{Binding BuildPlanCommand}" Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}"/>
+                <Button Content="Aplicar y verificar" Style="{StaticResource Primary}" Command="{Binding ApplyCommand}"
+                        Visibility="{Binding CanApply, Converter={StaticResource BoolToVis}}"/>
+                <Button Content="▶  Jugar" Style="{StaticResource Primary}" Command="{Binding PlayCommand}"
+                        Visibility="{Binding ReadyToPlay, Converter={StaticResource BoolToVis}}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid>
+            <!-- Step 0: game -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding IsStep0, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="¿A qué juego vas a correr?"/>
+                    <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource Muted}">
+                                        <Run Text="{Binding Categories.Count, Mode=OneWay}"/><Run Text=" categorías · "/><Run Text="{Binding Regions.Count, Mode=OneWay}"/><Run Text=" versiones"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Step 1: category & region -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding IsStep1, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Categoría"/>
+                        <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Notes}" Style="{StaticResource Muted}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource H2}" Text="Versión del juego (región)"/>
+                        <ComboBox ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}" DisplayMemberPath="Name"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                   Text="AutoStop lee la memoria de la versión exacta. TUSA64 comprueba el CRC de la ROM y una firma en RAM antes de actuar."/>
+                        <TextBlock Style="{StaticResource H2}" Text="Emulador" Margin="0,18,0,8"/>
+                        <TextBlock Text="{Binding EmulatorNotes}" Style="{StaticResource Muted}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Step 2: controller and paths -->
+            <Grid Visibility="{Binding IsStep2, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="Buscar mandos" Command="{Binding RefreshControllersCommand}" Margin="0"/>
+                            <TextBlock Style="{StaticResource H2}" Text="Mando" VerticalAlignment="Center" Margin="0"/>
+                        </DockPanel>
+                        <ListBox ItemsSource="{Binding Controllers}" SelectedItem="{Binding SelectedController}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Display}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Rutas"/>
+                        <Label Content="ROM (solo se lee; nunca se modifica)"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding BrowseRomCommand}"/>
+                            <TextBox Text="{Binding RomPath, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
+                        <Label Content="Carpeta de Project64 (vacío = detección automática)"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding BrowseProject64Command}"/>
+                            <TextBox Text="{Binding Project64Directory, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
+                        <Label Content="Carpeta de LiveSplit (vacío = detección automática)"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding BrowseLiveSplitCommand}"/>
+                            <TextBox Text="{Binding LiveSplitDirectory, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                   Text="¿No tienes Project64 o LiveSplit? Instálalos desde sus secciones (descargas verificadas por SHA-256) y vuelve aquí."/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Step 3: plan -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Summary}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <ItemsControl ItemsSource="{Binding Checks}" ItemTemplate="{StaticResource CheckTemplate}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Visibility="{Binding Warnings.Count, Converter={StaticResource NullToVis}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="Avisos del mando" Foreground="{StaticResource WarningBrush}"/>
+                            <ItemsControl ItemsSource="{Binding Warnings}"/>
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding FileChanges}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Description}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding FilePath}" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+                                        <Border Background="{StaticResource BgBrush}" CornerRadius="6" Padding="10" MaxHeight="260">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <TextBlock Text="{Binding Preview}" Style="{StaticResource Mono}" TextWrapping="NoWrap"/>
+                                            </ScrollViewer>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

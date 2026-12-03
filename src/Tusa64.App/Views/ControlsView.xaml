@@ -1,0 +1,134 @@
+<UserControl x:Class="Tusa64.App.Views.ControlsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="True" PreviewKeyDown="OnPreviewKeyDown" PreviewKeyUp="OnPreviewKeyUp">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22">
+            <TextBlock Style="{StaticResource H1}" Text="Controles"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,16"
+                       Text="Configura tu mando para el plugin de entrada de Project64 3.0.x (DirectInput) sin abrir el emulador. La prueba en tiempo real usa exactamente las mismas reglas de umbrales y zona muerta que Project64."/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="230"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Device & options -->
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Content="↻" Margin="0" Padding="9,3" Command="{Binding RefreshDevicesCommand}" ToolTip="Volver a buscar mandos"/>
+                                <TextBlock Style="{StaticResource H2}" Text="Dispositivo" Margin="0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" DisplayMemberPath="Display"/>
+                            <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                            <Label Content="Plantilla N64"/>
+                            <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" DisplayMemberPath="Name"/>
+                            <Button Content="Generar desde plantilla" Command="{Binding GenerateFromPresetCommand}" HorizontalAlignment="Left"/>
+                            <TextBlock Text="{Binding Warnings}" Foreground="{StaticResource WarningBrush}" Visibility="{Binding Warnings, Converter={StaticResource NullToVis}}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="Stick analógico"/>
+                            <Label>
+                                <TextBlock Style="{StaticResource Muted}"><Run Text="Rango: "/><Run Text="{Binding Range, Mode=OneWay}"/><Run Text=" %"/></TextBlock>
+                            </Label>
+                            <Slider Minimum="1" Maximum="100" Value="{Binding Range}" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <Label>
+                                <TextBlock Style="{StaticResource Muted}"><Run Text="Zona muerta: "/><Run Text="{Binding Deadzone, Mode=OneWay}"/><Run Text=" %"/></TextBlock>
+                            </Label>
+                            <Slider Minimum="0" Maximum="100" Value="{Binding Deadzone}" IsSnapToTickEnabled="True" TickFrequency="1"/>
+                            <CheckBox Content="Rango real de N64 (diagonales octogonales)" IsChecked="{Binding RealN64Range}"/>
+                            <CheckBox Content="Quitar asignaciones duplicadas" IsChecked="{Binding RemoveDuplicate}"/>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5"
+                                       Text="Project64 3.0.1 no tiene ajuste de sensibilidad: el rango y la zona muerta son los parámetros reales del plugin."/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="Perfil de mando"/>
+                            <Label Content="Nombre"/>
+                            <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Label Content="Puerto de Project64"/>
+                            <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding Port}" Width="80" HorizontalAlignment="Left"/>
+                            <TextBlock Text="Cambios sin guardar" Foreground="{StaticResource WarningBrush}" Visibility="{Binding Dirty, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6"/>
+                            <WrapPanel>
+                                <Button Content="Guardar en el perfil" Command="{Binding SaveToProfileCommand}"/>
+                                <Button Content="Aplicar a Project64" Style="{StaticResource Primary}" Command="{Binding ApplyToProject64Command}"/>
+                                <Button Content="Importar de Project64" Command="{Binding ImportFromProject64Command}"/>
+                                <Button Content="Exportar…" Command="{Binding ExportProfileCommand}"/>
+                                <Button Content="Importar…" Command="{Binding ImportProfileCommand}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Bindings -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Asignaciones"/>
+                        <TextBlock Text="{Binding CaptureHint}" Foreground="{StaticResource AccentHoverBrush}" FontWeight="SemiBold" Margin="0,0,0,8"
+                                   Visibility="{Binding CaptureHint, Converter={StaticResource NullToVis}}"/>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="row" CornerRadius="6" Padding="8,3" Margin="0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse x:Name="dot" Width="9" Height="9" Fill="{StaticResource BorderBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Binding}" VerticalAlignment="Center" Style="{StaticResource Mono}"/>
+                                            <Button Grid.Column="3" Content="Asignar" Padding="10,3" Margin="6,0,0,0"
+                                                    Command="{Binding DataContext.CaptureCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button Grid.Column="4" Content="✕" Padding="8,3" Margin="6,0,0,0" ToolTip="Quitar asignación"
+                                                    Command="{Binding DataContext.ClearBindingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPressed}" Value="True">
+                                            <Setter TargetName="dot" Property="Fill" Value="{StaticResource SuccessBrush}"/>
+                                            <Setter TargetName="row" Property="Background" Value="#1A3A2A"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsCapturing}" Value="True">
+                                            <Setter TargetName="row" Property="Background" Value="#2D2552"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Live test -->
+                <Border Grid.Column="4" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Prueba en tiempo real"/>
+                        <Canvas Width="140" Height="140" HorizontalAlignment="Center" Margin="0,4,0,8">
+                            <Polygon Points="70,6 115,25 134,70 115,115 70,134 25,115 6,70 25,25" Stroke="{StaticResource BorderBrush}" StrokeThickness="2" Fill="{StaticResource BgBrush}"/>
+                            <Line X1="70" Y1="10" X2="70" Y2="130" Stroke="{StaticResource BorderBrush}"/>
+                            <Line X1="10" Y1="70" X2="130" Y2="70" Stroke="{StaticResource BorderBrush}"/>
+                            <Ellipse Width="14" Height="14" Fill="{StaticResource AccentBrush}" Canvas.Left="{Binding StickDotLeft}" Canvas.Top="{Binding StickDotTop}"/>
+                        </Canvas>
+                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource Mono}">
+                            <Run Text="X "/><Run Text="{Binding StickX, Mode=OneWay}"/><Run Text="   Y "/><Run Text="{Binding StickY, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,8" HorizontalAlignment="Center" Text="Valores N64 (−128…127), como los recibe el juego"/>
+                        <TextBlock Text="Entrada en bruto" Style="{StaticResource Muted}"/>
+                        <TextBlock Text="{Binding RawState}" Style="{StaticResource Mono}" FontSize="11"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
