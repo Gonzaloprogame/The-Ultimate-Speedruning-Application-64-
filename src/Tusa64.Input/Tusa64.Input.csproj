@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(TusaNet)</TargetFramework>
     <RootNamespace>Tusa64.Input</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Vortice.DirectInput" Version="3.8.2" />
+    <PackageReference Include="Vortice.DirectInput" Version="3.8.2" Condition="'$(TusaLegacy)' != 'true'" />
+    <!-- Last Vortice.DirectInput with a net6.0 build (Windows 8.1 edition). -->
+    <PackageReference Include="Vortice.DirectInput" Version="3.2.0" Condition="'$(TusaLegacy)' == 'true'" />
   </ItemGroup>
   <PropertyGroup>
   </PropertyGroup>

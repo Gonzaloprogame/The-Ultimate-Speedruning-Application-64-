@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>$(TusaNet)-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>Tusa64.App</RootNamespace>
     <AssemblyName>TUSA64</AssemblyName>

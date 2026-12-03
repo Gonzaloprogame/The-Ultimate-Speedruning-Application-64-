@@ -45,7 +45,7 @@ public sealed class FakeLiveSplitServer : IAsyncDisposable
         while (!_cts.IsCancellationRequested)
         {
             string? line;
-            try { line = await reader.ReadLineAsync(_cts.Token); } catch { return; }
+            try { line = await reader.ReadLineAsync().WaitAsync(_cts.Token); } catch { return; }
             if (line is null) return;
             lock (Received) Received.Add(line);
             string? response = null;
@@ -165,7 +165,8 @@ public class LiveSplitClientTests
     public async Task UnavailableServerThrowsTypedException()
     {
         int port;
-        using (var l = new TcpListener(IPAddress.Loopback, 0)) { l.Start(); port = ((IPEndPoint)l.LocalEndpoint).Port; }
+        var l = new TcpListener(IPAddress.Loopback, 0);
+        try { l.Start(); port = ((IPEndPoint)l.LocalEndpoint).Port; } finally { l.Stop(); }
         await using var client = new LiveSplitClient(TestEnv.Log, () => new ILiveSplitTransport[] { new TcpTransport("127.0.0.1", port) });
         await Assert.ThrowsAsync<LiveSplitUnavailableException>(() => client.GetPhaseAsync());
         Assert.False(await client.PingAsync());

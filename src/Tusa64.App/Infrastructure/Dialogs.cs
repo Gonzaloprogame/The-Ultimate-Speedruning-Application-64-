@@ -32,9 +32,14 @@ public static class Dialogs
 
     public static string? PickFolder(string title, string? initialDirectory = null)
     {
+#if TUSA_LEGACY
+        // net6.0 WPF has no OpenFolderDialog (added in .NET 8): use the shell dialog it wraps.
+        return LegacyFolderPicker.Show(Owner, title, initialDirectory);
+#else
         var d = new OpenFolderDialog { Title = title, Multiselect = false };
         if (!string.IsNullOrEmpty(initialDirectory) && Directory.Exists(initialDirectory)) d.InitialDirectory = initialDirectory;
         return d.ShowDialog(Owner) == true ? d.FolderName : null;
+#endif
     }
 
     public static void OpenInShell(string pathOrUrl)

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(TusaNet)</TargetFramework>
     <RootNamespace>Tusa64.Services</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

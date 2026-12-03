@@ -66,7 +66,7 @@ public abstract class StreamTransport : ILiveSplitTransport
     {
         if (_writer is null) throw new IOException("Not connected");
         await _writer.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
-        await _writer.FlushAsync(ct).ConfigureAwait(false);
+        await _writer.FlushAsync().ConfigureAwait(false);
     }
 
     public async Task<string?> ReadLineAsync(CancellationToken ct)

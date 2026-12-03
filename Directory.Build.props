@@ -11,4 +11,17 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
+  <!--
+    Windows 8.1 build: .NET 8 does not support Windows 8.1, .NET 6 did (dotnet/core release-notes/6.0/supported-os.md).
+    Build with -p:TusaLegacy=true to target net6.0 instead.
+  -->
+  <PropertyGroup>
+    <TusaNet Condition="'$(TusaLegacy)' == 'true'">net6.0</TusaNet>
+    <TusaNet Condition="'$(TusaNet)' == ''">net8.0</TusaNet>
+    <DefineConstants Condition="'$(TusaLegacy)' == 'true'">$(DefineConstants);TUSA_LEGACY</DefineConstants>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TusaLegacy)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)build/LegacyPolyfills.cs" Link="LegacyPolyfills.cs" Visible="false" />
+  </ItemGroup>
 </Project>

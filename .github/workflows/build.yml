@@ -101,6 +101,7 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP "TUSA64-$v"
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
           Copy-Item publish/TUSA64.exe, publish/Data, README.md, THIRD-PARTY-NOTICES.md -Destination $stage -Recurse
+          New-Item -ItemType File -Path (Join-Path $stage 'portable.txt') -Force | Out-Null
           Compress-Archive -Path "$stage\*" -DestinationPath "dist/TUSA64-$v-portable-win-x64.zip" -Force
           Get-FileHash dist/*.exe, dist/*.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
           Get-Content dist/SHA256SUMS.txt
@@ -117,3 +118,71 @@ jobs:
         if: github.event_name == 'release'
         shell: pwsh
         run: gh release upload "${{ github.event.release.tag_name }}" (Get-ChildItem dist/*.exe, dist/*.zip, dist/SHA256SUMS.txt).FullName --clobber --repo "${{ github.repository }}"
+
+  # Windows 8.1 edition: same app built on .NET 6, the last .NET that listed Windows 8.1 as supported
+  # (.NET 8 never did). .NET 6 itself is out of support, so this edition is offered only for old PCs.
+  build-win81:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "release") { $v = "${{ github.event.release.tag_name }}".TrimStart('v') }
+          else { $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
+          $num = ($v -split '-')[0]
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "number=$num" >> $env:GITHUB_OUTPUT
+
+      - name: Test on .NET 6
+        run: dotnet test tests/Tusa64.Tests/Tusa64.Tests.csproj -c Release -p:TusaLegacy=true
+
+      - name: Publish single-file exe (.NET 6)
+        run: dotnet publish src/Tusa64.App/Tusa64.App.csproj -c Release -r win-x64 --self-contained true -p:TusaLegacy=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:Version=${{ steps.version.outputs.number }} -p:InformationalVersion=${{ steps.version.outputs.version }}-win81 -o publish81
+
+      - name: UI smoke test (.NET 6 build)
+        shell: pwsh
+        run: |
+          New-Item -ItemType File -Path publish81/portable.txt -Force | Out-Null
+          $p = Start-Process -FilePath publish81/TUSA64.exe -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force; $code = -1 } else { $code = $p.ExitCode }
+          Get-ChildItem -Recurse publish81/UserData/logs -ErrorAction SilentlyContinue | Get-Content
+          Remove-Item -Recurse -Force publish81/UserData -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "Smoke test failed (exit code $code)" }
+
+      - name: Portable zip (Windows 8.1)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $stage = Join-Path $env:RUNNER_TEMP "TUSA64-$v-win81"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item publish81/TUSA64.exe, publish81/Data, README.md, THIRD-PARTY-NOTICES.md, docs/WINDOWS_8.1.md -Destination $stage -Recurse
+          New-Item -ItemType File -Path (Join-Path $stage 'portable.txt') -Force | Out-Null
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist/TUSA64-$v-win81-portable-x64.zip" -Force
+          Get-FileHash dist/*.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS-win81.txt
+          Get-Content dist/SHA256SUMS-win81.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TUSA64-win81-x64
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS-win81.txt
+
+      - name: Attach files to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: gh release upload "${{ github.event.release.tag_name }}" (Get-ChildItem dist/*.zip, dist/SHA256SUMS-win81.txt).FullName --clobber --repo "${{ github.repository }}"

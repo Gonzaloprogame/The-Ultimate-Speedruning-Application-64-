@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/releases"><img alt="Última versión" src="https://img.shields.io/github/v/release/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-?include_prereleases&label=versi%C3%B3n&color=7c5cff"></a>
   <a href="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/actions/workflows/build.yml"><img alt="Build" src="https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/actions/workflows/build.yml/badge.svg"></a>
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0f1117">
+  <img alt="Windows 10/11 x64 (y 8.1)" src="https://img.shields.io/badge/Windows-8.1%20%7C%2010%20%7C%2011%20x64-0f1117">
   <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8-512bd4">
 </p>
 
@@ -82,6 +82,7 @@ Ve a **[Releases](https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-App
 |---|---|
 | `TUSA64-Setup-<versión>.exe` | Instalador por usuario (no pide administrador). Accesos directos y desinstalador. |
 | `TUSA64-<versión>-portable-win-x64.zip` | Versión portátil: descomprime y ejecuta `TUSA64.exe`. Guarda los datos en `UserData\` junto al exe. |
+| `TUSA64-<versión>-win81-portable-x64.zip` | Edición portátil para **Windows 8.1** (compilada con .NET 6). Ver [docs/WINDOWS_8.1.md](docs/WINDOWS_8.1.md). |
 | `SHA256SUMS.txt` | Hashes para verificar las descargas (`Get-FileHash <archivo>` en PowerShell). |
 
 No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable no está firmado, Windows SmartScreen puede avisar la primera vez (*Más información → Ejecutar de todas formas*).
@@ -146,6 +147,7 @@ Opciones útiles de `TUSA64.exe`: `--smoke-test` (recorre todas las secciones y 
 * [Arquitectura](docs/ARCHITECTURE.md)
 * [Investigación y fuentes verificadas](docs/RESEARCH.md)
 * [Crear módulos de detección y juegos](docs/MODULES.md)
+* [Edición para Windows 8.1](docs/WINDOWS_8.1.md)
 * [Avisos de terceros](THIRD-PARTY-NOTICES.md)
 
 <sub>TUSA64 no está afiliado a Project64, LiveSplit, Nintendo ni speedrun.com. No incluye ROMs ni las modifica.</sub>
