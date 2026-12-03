@@ -1,0 +1,16 @@
+{
+  "name": "SM64 US 16 Star: la Grand Star detiene el cronómetro una sola vez",
+  "gameId": "sm64", "categoryId": "16star", "versionId": "US",
+  "expectedFinishCommands": 1,
+  "steps": [
+    { "description": "Juego arrancado en los jardines del castillo, 10 estrellas, cronómetro en marcha", "setTimer": "running", "ticks": 5,
+      "writes": [ { "address": "0x802F0000", "type": "u32", "value": "0xC58400A4" }, { "address": "0x8032DDF8", "type": "s16", "value": 16 }, { "address": "0x8033B21A", "type": "s16", "value": 10 }, { "address": "0x8033B17C", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Agarra la estrella 16 (acción de baile normal, no es el final)", "ticks": 5,
+      "writes": [ { "address": "0x8033B21A", "type": "s16", "value": 16 }, { "address": "0x8033B17C", "type": "u32", "value": "0x00001302" } ] },
+    { "description": "Llega a la pelea final de Bowser in the Sky", "ticks": 5,
+      "writes": [ { "address": "0x8032DDF8", "type": "s16", "value": 34 }, { "address": "0x8033B17C", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Toca la Grand Star (ACT_JUMBO_STAR_CUTSCENE)", "ticks": 10,
+      "writes": [ { "address": "0x8033B17C", "type": "u32", "value": "0x00001909" } ] },
+    { "description": "La cinemática sigue: no debe enviarse una segunda orden", "ticks": 30, "writes": [] }
+  ]
+}

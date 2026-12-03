@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Tusa64.AutoStop</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tusa64.Sdk\Tusa64.Sdk.csproj" />
+    <ProjectReference Include="..\Tusa64.Core\Tusa64.Core.csproj" />
+    <ProjectReference Include="..\Tusa64.Memory\Tusa64.Memory.csproj" />
+  </ItemGroup>
+</Project>

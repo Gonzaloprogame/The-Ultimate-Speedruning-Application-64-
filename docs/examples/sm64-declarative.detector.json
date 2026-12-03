@@ -1,0 +1,57 @@
+{
+  // Example of a declarative AutoStop module (no code). It reproduces the built-in SM64 detector for
+  // 16/70/120 Star (US) so the community can see the format; it is verified by the automated tests.
+  // Drop *.detector.json files in %AppData%\TUSA64\modules to add games without touching TUSA64.
+  "gameId": "sm64-declarative",
+  "gameName": "Super Mario 64 (declarative example)",
+  "moduleVersion": "1.0.0",
+  "author": "TUSA64",
+  "versions": [
+    { "versionId": "US", "displayName": "Super Mario 64 (U)", "romCrc1": "0x635A2BFF", "romCrc2": "0x8B022326",
+      "ramTellAddress": "0x802F0000", "ramTellValue": "0xC58400A4", "source": "STROOP RomVersionConfig.cs" }
+  ],
+  "categories": [
+    {
+      "id": "16star", "name": "16 Star",
+      "finishCondition": "Grand Star touched in Bowser in the Sky with >= 16 stars",
+      "defaultSplits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ],
+      "perVersion": {
+        "US": {
+          "armed":  [ { "address": "0x8032DDF8", "type": "s16", "op": "eq", "value": 34, "label": "level == Bowser 3" } ],
+          "finish": [
+            { "address": "0x8032DDF8", "type": "s16", "op": "eq", "value": 34, "label": "level == Bowser 3" },
+            { "address": "0x8033B17C", "type": "u32", "op": "eq", "value": "0x1909", "label": "action == ACT_JUMBO_STAR_CUTSCENE" },
+            { "address": "0x8033B21A", "type": "s16", "op": "ge", "value": 16, "label": "stars >= 16" }
+          ],
+          "edge": "rising"
+        }
+      }
+    },
+    {
+      "id": "70star", "name": "70 Star",
+      "finishCondition": "Grand Star touched in Bowser in the Sky with >= 70 stars",
+      "perVersion": {
+        "US": {
+          "finish": [
+            { "address": "0x8032DDF8", "type": "s16", "op": "eq", "value": 34 },
+            { "address": "0x8033B17C", "type": "u32", "op": "eq", "value": "0x1909" },
+            { "address": "0x8033B21A", "type": "s16", "op": "ge", "value": 70 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "120star", "name": "120 Star",
+      "finishCondition": "Grand Star touched in Bowser in the Sky with 120 stars",
+      "perVersion": {
+        "US": {
+          "finish": [
+            { "address": "0x8032DDF8", "type": "s16", "op": "eq", "value": 34 },
+            { "address": "0x8033B17C", "type": "u32", "op": "eq", "value": "0x1909" },
+            { "address": "0x8033B21A", "type": "s16", "op": "ge", "value": 120 }
+          ]
+        }
+      }
+    }
+  ]
+}

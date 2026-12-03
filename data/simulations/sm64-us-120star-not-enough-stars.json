@@ -1,0 +1,10 @@
+{
+  "name": "SM64 US 120 Star: Grand Star con 70 estrellas NO detiene",
+  "gameId": "sm64", "categoryId": "120star", "versionId": "US",
+  "expectedFinishCommands": 0,
+  "steps": [
+    { "description": "Pelea final con 70 estrellas", "setTimer": "running", "ticks": 5,
+      "writes": [ { "address": "0x802F0000", "type": "u32", "value": "0xC58400A4" }, { "address": "0x8032DDF8", "type": "s16", "value": 34 }, { "address": "0x8033B21A", "type": "s16", "value": 70 }, { "address": "0x8033B17C", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Grand Star", "ticks": 20, "writes": [ { "address": "0x8033B17C", "type": "u32", "value": "0x00001909" } ] }
+  ]
+}
