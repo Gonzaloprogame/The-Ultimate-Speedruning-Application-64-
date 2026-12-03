@@ -24,6 +24,13 @@ internal static class Screenshots
         try
         {
             Directory.CreateDirectory(outDir);
+            // Fix the content size so the shots do not depend on the CI screen resolution (the window itself may be
+            // clamped to a small screen; the element is laid out and rendered at this size regardless).
+            var content = (FrameworkElement)window.Content;
+            content.Width = Width;
+            content.Height = Height;
+            content.HorizontalAlignment = HorizontalAlignment.Left;
+            content.VerticalAlignment = VerticalAlignment.Top;
             if (!string.IsNullOrEmpty(liveSplitDir))
                 state.Host.SaveSettings(state.Host.Settings with { LiveSplitDirectory = liveSplitDir });
 
@@ -72,17 +79,16 @@ internal static class Screenshots
         await Settle(window, 900);
 
         var root = (FrameworkElement)window.Content;
-        // Lay the content out at a fixed size independent of the CI screen resolution.
-        root.Measure(new Size(Width, Height));
-        root.Arrange(new Rect(0, 0, Width, Height));
         root.UpdateLayout();
-        var bmp = new RenderTargetBitmap((int)(Width * Scale), (int)(Height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
-        bmp.Render(root);
+        var visual = new DrawingVisual();
+        using (var ctx = visual.RenderOpen())
+            ctx.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.Fill }, null, new Rect(0, 0, Width * Scale, Height * Scale));
+        var bmp = new RenderTargetBitmap((int)(Width * Scale), (int)(Height * Scale), 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(visual);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bmp));
         var path = Path.Combine(dir, name + ".png");
         using (var fs = File.Create(path)) encoder.Save(fs);
-        root.InvalidateMeasure();
         state.Log.Info($"Screenshot saved: {path}");
     }
 

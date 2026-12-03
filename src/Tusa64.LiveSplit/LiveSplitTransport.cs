@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Channels;
 
 namespace Tusa64.LiveSplit;
 
@@ -18,11 +19,18 @@ public interface ILiveSplitTransport : IAsyncDisposable
     Task<string?> ReadLineAsync(CancellationToken ct);
 }
 
+/// <summary>
+/// Stream based transport. A single background loop reads lines into a channel; callers wait on the channel with
+/// their own timeout. (Cancelling a pending StreamReader.ReadLineAsync leaves the reader unusable, which would make
+/// it impossible to recover from a query that LiveSplit never answers.)
+/// </summary>
 public abstract class StreamTransport : ILiveSplitTransport
 {
     private Stream? _stream;
     private StreamReader? _reader;
     private StreamWriter? _writer;
+    private Channel<string>? _lines;
+    private Task? _pump;
 
     public abstract string Name { get; }
     public abstract bool IsConnected { get; }
@@ -35,6 +43,23 @@ public abstract class StreamTransport : ILiveSplitTransport
         _stream = await OpenAsync(ct).ConfigureAwait(false);
         _reader = new StreamReader(_stream, new UTF8Encoding(false), false, 1024, leaveOpen: true);
         _writer = new StreamWriter(_stream, new UTF8Encoding(false), 1024, leaveOpen: true) { NewLine = "\r\n", AutoFlush = true };
+        var lines = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+        _lines = lines;
+        var reader = _reader;
+        _pump = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    var line = await reader.ReadLineAsync().ConfigureAwait(false);
+                    if (line is null) break;
+                    await lines.Writer.WriteAsync(line).ConfigureAwait(false);
+                }
+            }
+            catch { /* stream closed */ }
+            finally { lines.Writer.TryComplete(); }
+        });
     }
 
     public async Task WriteLineAsync(string line, CancellationToken ct)
@@ -46,16 +71,18 @@ public abstract class StreamTransport : ILiveSplitTransport
 
     public async Task<string?> ReadLineAsync(CancellationToken ct)
     {
-        if (_reader is null) throw new IOException("Not connected");
-        return await _reader.ReadLineAsync(ct).ConfigureAwait(false);
+        if (_lines is null) throw new IOException("Not connected");
+        try { return await _lines.Reader.ReadAsync(ct).ConfigureAwait(false); }
+        catch (ChannelClosedException) { return null; }
     }
 
     private async Task DisposeStreamsAsync()
     {
-        _reader?.Dispose();
         if (_writer is not null) { try { await _writer.DisposeAsync().ConfigureAwait(false); } catch { } }
         if (_stream is not null) { try { await _stream.DisposeAsync().ConfigureAwait(false); } catch { } }
-        _reader = null; _writer = null; _stream = null;
+        if (_pump is not null) { try { await _pump.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false); } catch { } }
+        _reader?.Dispose();
+        _reader = null; _writer = null; _stream = null; _lines = null; _pump = null;
         OnClosed();
     }
 

@@ -14,6 +14,9 @@ public sealed class FakeLiveSplitServer : IAsyncDisposable
     public int SplitIndex { get; set; } = -1;
     public int SplitCount { get; set; } = 3;
     public bool SupportsSplitCount { get; set; } = true;
+    /// <summary>Behave like the released LiveSplit 1.8.37: unknown commands (getsplitcount, getlivesplitversion, switch*) get no answer.</summary>
+    public bool Legacy1837 { get; set; }
+    public int Connections;
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
     public FakeLiveSplitServer()
@@ -28,6 +31,7 @@ public sealed class FakeLiveSplitServer : IAsyncDisposable
         {
             TcpClient c;
             try { c = await _listener.AcceptTcpClientAsync(_cts.Token); } catch { return; }
+            Interlocked.Increment(ref Connections);
             _ = Serve(c);
         }
     }
@@ -49,8 +53,9 @@ public sealed class FakeLiveSplitServer : IAsyncDisposable
             {
                 case "getcurrenttimerphase": response = Phase; break;
                 case "getsplitindex": response = SplitIndex.ToString(); break;
-                case "getsplitcount": response = SupportsSplitCount ? SplitCount.ToString() : null; break;
-                case "getlivesplitversion": response = "1.8.37"; break;
+                case "ping": response = "pong"; break;
+                case "getsplitcount": response = SupportsSplitCount && !Legacy1837 ? SplitCount.ToString() : null; break;
+                case "getlivesplitversion": response = Legacy1837 ? null : "1.8.38"; break;
                 case "starttimer": if (Phase == "NotRunning") { Phase = "Running"; SplitIndex = 0; } break;
                 case "skipsplit": if (Phase == "Running" && SplitIndex < SplitCount - 1) SplitIndex++; break;
                 case "split":
@@ -83,7 +88,7 @@ public class LiveSplitClientTests
         Assert.Equal(LiveSplitPhase.NotRunning, await client.GetPhaseAsync());
         var status = await client.GetStatusAsync();
         Assert.True(status.Connected);
-        Assert.Equal("1.8.37", status.Version);
+        Assert.Equal("1.8.38", status.Version);
         Assert.Equal(3, status.SplitCount);
     }
 
@@ -108,8 +113,41 @@ public class LiveSplitClientTests
         await using var client = server.Client();
         await client.StartIfStoppedAsync();
         Assert.Null(await client.TryQueryIntAsync("getsplitcount"));
-        Assert.Equal(LiveSplitPhase.Running, await client.GetPhaseAsync()); // reconnects transparently
+        Assert.Equal(LiveSplitPhase.Running, await client.GetPhaseAsync()); // stream re-synchronised with ping
         Assert.True(await client.FinishRunAsync());
+        Assert.Equal(1, server.Connections); // no reconnection loop
+    }
+
+    [Fact]
+    public async Task Legacy1837StatusPollingKeepsOneConnectionAndDoesNotRepeatUnsupportedQueries()
+    {
+        await using var server = new FakeLiveSplitServer { Legacy1837 = true };
+        await using var client = server.Client();
+        for (int i = 0; i < 5; i++)
+        {
+            var st = await client.GetStatusAsync();
+            Assert.True(st.Connected);
+            Assert.Equal(LiveSplitPhase.NotRunning, st.Phase);
+            Assert.Null(st.SplitCount);
+            Assert.Null(st.Version);
+        }
+        Assert.Equal(1, server.Connections);
+        Assert.Equal(1, server.Received.Count(r => r == "getsplitcount"));
+        Assert.Equal(1, server.Received.Count(r => r == "getlivesplitversion"));
+        Assert.Contains("getsplitcount", client.UnsupportedCommands);
+    }
+
+    [Fact]
+    public async Task Legacy1837FinishRunSkipsUntilLastSegmentWithoutSplitCount()
+    {
+        await using var server = new FakeLiveSplitServer { Legacy1837 = true, SplitCount = 4 };
+        await using var client = server.Client();
+        Assert.True(await client.StartIfStoppedAsync());
+        Assert.True(await client.FinishRunAsync());
+        Assert.Equal("Ended", server.Phase);
+        Assert.Equal(1, server.Received.Count(r => r == "split"));
+        Assert.Equal(4, server.Received.Count(r => r == "skipsplit")); // 3 that advance + 1 no-op on the last segment
+        Assert.Equal(1, server.Connections);
     }
 
     [Fact]

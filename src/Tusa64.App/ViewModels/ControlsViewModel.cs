@@ -288,6 +288,7 @@ public sealed partial class ControlsViewModel : PageViewModel
         if (Project64Installation.IsRunning()) { Dialogs.Error("Project64", "Cierra Project64 primero: sobrescribe su configuración al salir."); return; }
         var ctrl = Current();
         var problems = ctrl.Validate().ToList();
+        if (ctrl.NeedsDevice) problems.Add("Elige el mando conectado en 'Dispositivo' y pulsa 'Generar desde plantilla' (o asigna los botones).");
         if (problems.Count > 0) { Dialogs.Error("Controles", string.Join("\n", problems)); return; }
         State.RunSafe("Aplicar controles", () =>
         {

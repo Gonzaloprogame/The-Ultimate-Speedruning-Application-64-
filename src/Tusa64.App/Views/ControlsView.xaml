@@ -9,11 +9,9 @@
                        Text="Configura tu mando para el plugin de entrada de Project64 3.0.x (DirectInput) sin abrir el emulador. La prueba en tiempo real usa exactamente las mismas reglas de umbrales y zona muerta que Project64."/>
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="330"/>
                     <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="230"/>
+                    <ColumnDefinition Width="*" MinWidth="380"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Device & options -->
@@ -30,6 +28,23 @@
                             <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" DisplayMemberPath="Name"/>
                             <Button Content="Generar desde plantilla" Command="{Binding GenerateFromPresetCommand}" HorizontalAlignment="Left"/>
                             <TextBlock Text="{Binding Warnings}" Foreground="{StaticResource WarningBrush}" Visibility="{Binding Warnings, Converter={StaticResource NullToVis}}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="Prueba en tiempo real"/>
+                            <Canvas Width="140" Height="140" HorizontalAlignment="Center" Margin="0,4,0,8">
+                                <Polygon Points="70,6 115,25 134,70 115,115 70,134 25,115 6,70 25,25" Stroke="{StaticResource BorderBrush}" StrokeThickness="2" Fill="{StaticResource BgBrush}"/>
+                                <Line X1="70" Y1="10" X2="70" Y2="130" Stroke="{StaticResource BorderBrush}"/>
+                                <Line X1="10" Y1="70" X2="130" Y2="70" Stroke="{StaticResource BorderBrush}"/>
+                                <Ellipse Width="14" Height="14" Fill="{StaticResource AccentBrush}" Canvas.Left="{Binding StickDotLeft}" Canvas.Top="{Binding StickDotTop}"/>
+                            </Canvas>
+                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource Mono}">
+                                <Run Text="X "/><Run Text="{Binding StickX, Mode=OneWay}"/><Run Text="   Y "/><Run Text="{Binding StickY, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,8" HorizontalAlignment="Center" Text="Valores N64 (−128…127), como los recibe el juego"/>
+                            <TextBlock Text="Entrada en bruto" Style="{StaticResource Muted}"/>
+                            <TextBlock Text="{Binding RawState}" Style="{StaticResource Mono}" FontSize="11" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
@@ -87,8 +102,8 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <Ellipse x:Name="dot" Width="9" Height="9" Fill="{StaticResource BorderBrush}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Binding}" VerticalAlignment="Center" Style="{StaticResource Mono}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Binding}" VerticalAlignment="Center" Style="{StaticResource Mono}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                             <Button Grid.Column="3" Content="Asignar" Padding="10,3" Margin="6,0,0,0"
                                                     Command="{Binding DataContext.CaptureCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                             <Button Grid.Column="4" Content="✕" Padding="8,3" Margin="6,0,0,0" ToolTip="Quitar asignación"
@@ -110,24 +125,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Live test -->
-                <Border Grid.Column="4" Style="{StaticResource Card}" VerticalAlignment="Top">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource H2}" Text="Prueba en tiempo real"/>
-                        <Canvas Width="140" Height="140" HorizontalAlignment="Center" Margin="0,4,0,8">
-                            <Polygon Points="70,6 115,25 134,70 115,115 70,134 25,115 6,70 25,25" Stroke="{StaticResource BorderBrush}" StrokeThickness="2" Fill="{StaticResource BgBrush}"/>
-                            <Line X1="70" Y1="10" X2="70" Y2="130" Stroke="{StaticResource BorderBrush}"/>
-                            <Line X1="10" Y1="70" X2="130" Y2="70" Stroke="{StaticResource BorderBrush}"/>
-                            <Ellipse Width="14" Height="14" Fill="{StaticResource AccentBrush}" Canvas.Left="{Binding StickDotLeft}" Canvas.Top="{Binding StickDotTop}"/>
-                        </Canvas>
-                        <TextBlock HorizontalAlignment="Center" Style="{StaticResource Mono}">
-                            <Run Text="X "/><Run Text="{Binding StickX, Mode=OneWay}"/><Run Text="   Y "/><Run Text="{Binding StickY, Mode=OneWay}"/>
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,8" HorizontalAlignment="Center" Text="Valores N64 (−128…127), como los recibe el juego"/>
-                        <TextBlock Text="Entrada en bruto" Style="{StaticResource Muted}"/>
-                        <TextBlock Text="{Binding RawState}" Style="{StaticResource Mono}" FontSize="11"/>
-                    </StackPanel>
-                </Border>
             </Grid>
         </StackPanel>
     </ScrollViewer>

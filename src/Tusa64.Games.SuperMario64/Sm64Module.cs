@@ -35,9 +35,9 @@ public sealed class Sm64Module : IDetectorModule
     {
         Id = c.Id,
         Name = c.Name,
-        Description = $"Beat Bowser in the Sky with at least {c.Stars} star(s).",
-        FinishCondition = $"Mario touches the Grand Star: level == Bowser in the Sky fight (34) AND Mario action becomes " +
-                          $"ACT_JUMBO_STAR_CUTSCENE (0x1909) AND star count >= {c.Stars}. Confirmed over consecutive samples.",
+        Description = $"Derrotar a Bowser in the Sky con al menos {c.Stars} estrella(s).",
+        FinishCondition = $"Mario toca la Grand Star: nivel = pelea de Bowser in the Sky (34) Y la acción de Mario pasa a " +
+                          $"ACT_JUMBO_STAR_CUTSCENE (0x1909) Y estrellas >= {c.Stars}. Confirmado en lecturas consecutivas.",
         DefaultSplits = DefaultSplitsFor(c.Id),
     }).ToList();
 
@@ -81,14 +81,14 @@ public sealed class GrandStarDetector : IFinishDetector
     {
         var tell = r.ReadU32(_a.TellAddress);
         if (tell != _a.TellValue)
-            return DetectorSample.Invalid($"SM64 {_a.VersionId} not detected (tell 0x{tell:X8})");
+            return DetectorSample.Invalid($"SM64 {_a.VersionId} no detectado (firma 0x{tell:X8})");
 
         var level = r.ReadS16(_a.CurrLevelNum);
         var action = r.ReadU32(_a.MarioAction);
         var stars = r.ReadS16(_a.NumStars);
 
         if (stars < 0 || stars > 120 || level < 0 || level > 64)
-            return DetectorSample.Invalid($"implausible values (level {level}, stars {stars})");
+            return DetectorSample.Invalid($"valores imposibles (nivel {level}, estrellas {stars})");
 
         bool inFinalFight = level == Sm64Addresses.LevelBowser3;
         bool grabbed = inFinalFight && action == Sm64Addresses.ActJumboStarCutscene;
@@ -96,13 +96,13 @@ public sealed class GrandStarDetector : IFinishDetector
         {
             _sawNonFinishState = true;
             return inFinalFight
-                ? DetectorSample.Armed($"Bowser in the Sky fight, {stars} star(s)")
-                : DetectorSample.Waiting($"level {level}, {stars} star(s)");
+                ? DetectorSample.Armed($"pelea de Bowser in the Sky, {stars} estrella(s)")
+                : DetectorSample.Waiting($"nivel {level}, {stars} estrella(s)");
         }
         if (!_sawNonFinishState)
-            return DetectorSample.Waiting("Grand Star cutscene already active when monitoring started; ignored");
+            return DetectorSample.Waiting("la cinemática de la Grand Star ya estaba activa al empezar a vigilar; se ignora");
         if (stars < _minStars)
-            return DetectorSample.Waiting($"Grand Star grabbed with {stars} star(s) < {_minStars} required for this category; not stopping");
-        return DetectorSample.Finished($"Grand Star grabbed (level {level}, action 0x{action:X}, {stars} star(s))");
+            return DetectorSample.Waiting($"Grand Star con {stars} estrella(s) < {_minStars} que exige la categoría; no se detiene");
+        return DetectorSample.Finished($"Grand Star conseguida (nivel {level}, acción 0x{action:X}, {stars} estrella(s))");
     }
 }

@@ -185,7 +185,9 @@ public sealed class ConfigureEverythingService
             {
                 AddPluginChange(PluginKind.Controller, @"Input\Project64-Input.dll");
                 var ctrlProblems = profile.Controller.Validate().ToList();
-                if (ctrlProblems.Count > 0)
+                if (ctrlProblems.Count == 0 && profile.Controller.NeedsDevice)
+                    checks.Add(CheckResult.Warn("Controles", $"Perfil genérico de {profile.Controller.DeviceName}: conecta el mando y pulsa 'Aplicar a Project64' en Controles. Ahora no se escriben controles."));
+                else if (ctrlProblems.Count > 0)
                     foreach (var p in ctrlProblems) checks.Add(CheckResult.Fail("Controles", p));
                 else
                 {

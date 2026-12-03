@@ -35,13 +35,20 @@ public sealed record ControllerProfile
 
     public IEnumerable<string> Validate()
     {
-        if (Range is < 1 or > 100) yield return "Range must be 1-100";
-        if (Deadzone is < 0 or > 100) yield return "Deadzone must be 0-100";
-        if (Sensitivity is < 0 or > 100) yield return "Sensitivity must be 0-100";
+        if (Range is < 1 or > 100) yield return "El rango debe estar entre 1 y 100";
+        if (Deadzone is < 0 or > 100) yield return "La zona muerta debe estar entre 0 y 100";
+        if (Sensitivity is < 0 or > 100) yield return "La sensibilidad debe estar entre 0 y 100";
         foreach (var c in new[] { N64Control.A, N64Control.B, N64Control.Start, N64Control.Z,
                      N64Control.AnalogUp, N64Control.AnalogDown, N64Control.AnalogLeft, N64Control.AnalogRight })
-            if (Get(c).Kind == BindingKind.Unassigned) yield return $"{N64ControlInfo.DisplayName(c)} is not assigned";
-        bool hasJoy = Bindings.Values.Any(b => b.Kind is BindingKind.JoyButton or BindingKind.JoyAxis or BindingKind.JoyPov or BindingKind.JoySlider);
-        if (hasJoy && DeviceInstanceGuid is null) yield return "No controller selected for the gamepad bindings";
+            if (Get(c).Kind == BindingKind.Unassigned) yield return $"{N64ControlInfo.DisplayName(c)} no está asignado";
     }
+
+    /// <summary>
+    /// True when the profile has gamepad bindings but no physical device yet (a generic template created before
+    /// the controller was connected). Such a profile is valid, but cannot be written to Project64 until a device is chosen.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NeedsDevice =>
+        DeviceInstanceGuid is null &&
+        Bindings.Values.Any(b => b.Kind is BindingKind.JoyButton or BindingKind.JoyAxis or BindingKind.JoyPov or BindingKind.JoySlider);
 }

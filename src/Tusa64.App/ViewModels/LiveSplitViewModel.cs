@@ -208,7 +208,18 @@ public sealed partial class LiveSplitViewModel : PageViewModel
     private void SwitchLayoutNow()
     {
         if (SelectedLayout is null) return;
-        _ = Send("switchlayout " + SelectedLayout.Path);
+        _ = SendSwitch("switchlayout " + SelectedLayout.Path);
+    }
+
+    /// <summary>
+    /// switchlayout/switchsplits only exist in LiveSplit builds newer than 1.8.37, and LiveSplit ignores unknown
+    /// commands without answering. Those builds also answer "getlivesplitversion"; if it went unanswered, warn.
+    /// </summary>
+    private async Task SendSwitch(string command)
+    {
+        await Send(command);
+        if (Connected && !State.Host.LiveSplit.IsSupported("getlivesplitversion"))
+            State.Notify("Tu LiveSplit no admite cambiar layout/splits por comando (requiere una versión posterior a 1.8.37). Ábrelos desde LiveSplit o con 'Abrir LiveSplit'.", NotifyLevel.Warning);
     }
 
     private void LoadSplits()
@@ -245,6 +256,6 @@ public sealed partial class LiveSplitViewModel : PageViewModel
     [RelayCommand]
     private void OpenSplitsInLiveSplit()
     {
-        if (File.Exists(SplitsPath)) _ = Send("switchsplits " + SplitsPath);
+        if (File.Exists(SplitsPath)) _ = SendSwitch("switchsplits " + SplitsPath);
     }
 }
