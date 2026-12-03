@@ -4,13 +4,16 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-
-permissions:
-  contents: read
+  release:
+    types: [published]
 
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write   # only used to attach files when a release is published
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
@@ -18,11 +21,22 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "release") { $v = "${{ github.event.release.tag_name }}".TrimStart('v') }
+          else { $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
+          $num = ($v -split '-')[0]
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "number=$num" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v ($num)"
+
       - name: Restore
         run: dotnet restore TUSA64.sln
 
       - name: Build
-        run: dotnet build TUSA64.sln -c Release --no-restore
+        run: dotnet build TUSA64.sln -c Release --no-restore -p:Version=${{ steps.version.outputs.number }} -p:InformationalVersion=${{ steps.version.outputs.version }}
 
       - name: Test
         run: dotnet test tests/Tusa64.Tests/Tusa64.Tests.csproj -c Release --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
@@ -35,7 +49,7 @@ jobs:
           path: test-results
 
       - name: Publish single-file exe
-        run: dotnet publish src/Tusa64.App/Tusa64.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
+        run: dotnet publish src/Tusa64.App/Tusa64.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:Version=${{ steps.version.outputs.number }} -p:InformationalVersion=${{ steps.version.outputs.version }} -o publish
 
       - name: UI smoke test (opens every section, fails on exceptions or binding errors)
         shell: pwsh
@@ -47,23 +61,58 @@ jobs:
           Remove-Item -Recurse -Force publish/UserData, publish/portable.txt -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "Smoke test failed (exit code $code)" }
 
+      - name: Screenshots (real app, with the official LiveSplit running)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ls = Join-Path $env:RUNNER_TEMP 'LiveSplit'
+          gh release download --repo LiveSplit/LiveSplit --pattern 'LiveSplit_*.zip' --dir $env:RUNNER_TEMP
+          Expand-Archive -Path (Get-ChildItem $env:RUNNER_TEMP -Filter 'LiveSplit_*.zip' | Select-Object -First 1).FullName -DestinationPath $ls -Force
+          $exe = Get-ChildItem $ls -Recurse -Filter LiveSplit.exe | Select-Object -First 1
+          $lsp = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          Start-Sleep -Seconds 12
+          $work = Join-Path $env:RUNNER_TEMP 'tusa64-shots'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          Copy-Item publish/TUSA64.exe, publish/Data -Destination $work -Recurse
+          New-Item -ItemType File -Path (Join-Path $work 'portable.txt') | Out-Null
+          $p = Start-Process -FilePath (Join-Path $work 'TUSA64.exe') -ArgumentList @('--screenshots', "$PWD\screenshots", '--livesplit', $exe.DirectoryName) -PassThru
+          if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force }
+          Get-ChildItem -Recurse (Join-Path $work 'UserData/logs') -ErrorAction SilentlyContinue | Get-Content
+          Stop-Process -Id $lsp.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem screenshots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: warn
+
       - name: Build installer
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\TUSA64.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.version }}" installer\TUSA64.iss
 
-      - name: Checksums
+      - name: Portable zip and checksums
         shell: pwsh
         run: |
-          Get-FileHash publish/TUSA64.exe, dist/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
+          $v = "${{ steps.version.outputs.version }}"
+          $stage = Join-Path $env:RUNNER_TEMP "TUSA64-$v"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item publish/TUSA64.exe, publish/Data, README.md, THIRD-PARTY-NOTICES.md -Destination $stage -Recurse
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist/TUSA64-$v-portable-win-x64.zip" -Force
+          Get-FileHash dist/*.exe, dist/*.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content dist/SHA256SUMS.txt
           Get-Content dist/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: TUSA64-win-x64
           path: |
-            publish/TUSA64.exe
-            publish/Data
             dist/*.exe
+            dist/*.zip
             dist/SHA256SUMS.txt
+
+      - name: Attach files to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: gh release upload "${{ github.event.release.tag_name }}" (Get-ChildItem dist/*.exe, dist/*.zip, dist/SHA256SUMS.txt).FullName --clobber --repo "${{ github.repository }}"

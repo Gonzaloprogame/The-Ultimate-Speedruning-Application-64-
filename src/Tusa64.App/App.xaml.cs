@@ -42,6 +42,16 @@ public partial class App : Application
         var window = new MainWindow { DataContext = vm };
         MainWindow = window;
         if (_smoke) window.ContentRendered += (_, _) => SmokeTest.Run(window, vm, _state);
+        var shotIndex = Array.FindIndex(e.Args, a => a.Equals("--screenshots", StringComparison.OrdinalIgnoreCase));
+        if (shotIndex >= 0 && shotIndex + 1 < e.Args.Length)
+        {
+            var lsIndex = Array.FindIndex(e.Args, a => a.Equals("--livesplit", StringComparison.OrdinalIgnoreCase));
+            var lsDir = lsIndex >= 0 && lsIndex + 1 < e.Args.Length ? e.Args[lsIndex + 1] : null;
+            window.Width = 1440;
+            window.Height = 900;
+            var state = _state;
+            window.ContentRendered += (_, _) => Screenshots.Run(window, vm, state, e.Args[shotIndex + 1], lsDir);
+        }
         window.Show();
     }
 
