@@ -1,0 +1,36 @@
+using Tusa64.Project64;
+using Xunit;
+
+namespace Tusa64.Tests;
+
+public class Project64LaunchTests
+{
+    private const string Rom = @"C:\Juegos\N64\Super Mario 64 (USA).z64";
+
+    private static Project64Install Install(Version? v) =>
+        new(@"C:\Emus\Project64 1.6", @"C:\Emus\Project64 1.6\Project64.exe", v, Project64Installation.FlavorFor(v));
+
+    [Fact]
+    public void Project64_16_GetsTheRawPathWithoutQuotes() =>
+        Assert.Equal(Rom, Project64Installation.BuildArguments(Install(new Version(1, 6, 0, 0)), Rom));
+
+    [Fact]
+    public void UnknownVersionWithoutConfigFileIsTreatedLike16() =>
+        Assert.Equal(Rom, Project64Installation.BuildArguments(Install(null), Rom));
+
+    [Theory]
+    [InlineData(1, 7)]
+    [InlineData(2, 3)]
+    [InlineData(3, 0)]
+    [InlineData(4, 0)]
+    public void NewerVersionsGetAQuotedPath(int major, int minor) =>
+        Assert.Equal("\"" + Rom + "\"", Project64Installation.BuildArguments(Install(new Version(major, minor, 0, 0)), Rom));
+
+    [Fact]
+    public void PathWithoutSpacesIsNeverQuoted() =>
+        Assert.Equal(@"C:\roms\sm64.z64", Project64Installation.BuildArguments(Install(new Version(3, 0, 1, 0)), @"C:\roms\sm64.z64"));
+
+    [Fact]
+    public void NoRomMeansNoArguments() =>
+        Assert.Equal("", Project64Installation.BuildArguments(Install(new Version(1, 6, 0, 0)), null));
+}

@@ -56,6 +56,7 @@ Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en 
 
 | Síntoma | Solución |
 |---|---|
+| Project64 1.6 dice "Attempt to open file failed." al pulsar *Jugar* | Corregido en 0.1.1: Project64 1.6 no admite la ruta de la ROM entre comillas y TUSA64 se la pasaba así cuando la ruta tenía espacios. Si sigue pasando, comprueba que la ROM existe y que su ruta no tiene caracteres especiales (Project64 1.6 es una aplicación antigua sin soporte Unicode). |
 | LiveSplit "Abierto, sin servidor" | Actualiza LiveSplit a 1.8.29 o superior. |
 | "Esperando emulador" con el juego abierto | Comprueba que el proceso se llame `Project64`/`Project64d` (ajustable en `settings.json` → `emulatorProcessNames`) y que TUSA64 y Project64 se ejecutan con el mismo nivel de permisos. |
 | Mando "no conectado" | Pulsa ↻ en Controles. Si cambiaste de puerto USB, el GUID de DirectInput cambia: vuelve a *Aplicar a Project64*. |

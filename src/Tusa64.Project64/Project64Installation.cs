@@ -92,8 +92,35 @@ public static class Project64Installation
     /// <summary>Start Project64, optionally loading a ROM (positional argument, see Project64-core/AppInit.cpp ParseCommand).</summary>
     public static Process? Launch(Project64Install install, string? romPath)
     {
-        var psi = new ProcessStartInfo(install.ExePath) { WorkingDirectory = install.Directory, UseShellExecute = false };
-        if (!string.IsNullOrEmpty(romPath)) psi.ArgumentList.Add(romPath);
+        var psi = new ProcessStartInfo(install.ExePath)
+        {
+            WorkingDirectory = install.Directory,
+            UseShellExecute = false,
+            Arguments = BuildArguments(install, romPath),
+        };
         return Process.Start(psi);
     }
+
+    /// <summary>
+    /// Command line for loading a ROM. Project64 3.x parses its arguments (AppInit.cpp), so a path with spaces is
+    /// quoted. Project64 1.6 instead opens the raw command line as the file name and does not strip quotes, so a
+    /// quoted path fails with "Attempt to open file failed." (reported by LaunchBox/IceRomManager users; changed in
+    /// 1.7). For 1.6 and older — and for an unknown version without Config\Project64.cfg — the path goes unquoted.
+    /// </summary>
+    public static string BuildArguments(Project64Install install, string? romPath)
+    {
+        if (string.IsNullOrEmpty(romPath)) return "";
+        return PassesRawCommandLine(install) ? romPath : Quote(romPath);
+    }
+
+    public static bool PassesRawCommandLine(Project64Install install) => install.Version switch
+    {
+        { Major: < 1 } => true,
+        { Major: 1, Minor: < 7 } => true,
+        null => install.Flavor == Project64Flavor.Unknown,
+        _ => false,
+    };
+
+    private static string Quote(string path) =>
+        path.IndexOfAny(new[] { ' ', '\t' }) < 0 ? path : "\"" + path.TrimEnd('\\') + "\"";
 }
