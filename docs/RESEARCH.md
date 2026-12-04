@@ -66,3 +66,13 @@ Si el emulador se cierra o la región deja de ser válida, el motor se desconect
 | Lectura de mandos con DirectInput 8 (`Vortice.DirectInput` 3.8.2), modo *background + non-exclusive* para no quitarle el mando a Project64. | API comprobada por reflexión sobre el paquete |
 
 Los mandos de Nintendo cambian de distribución según el driver (Bluetooth, USB, Steam Input): TUSA64 avisa y pide comprobar cada botón en la prueba en tiempo real.
+
+## Project64 1.6 — archivos .jsf de Jabo's DirectInput7
+
+| Dato | Fuente |
+|---|---|
+| El plugin de entrada por defecto de Project64 1.6 es Jabo's DirectInput7 1.6 y guarda perfiles `*.jsf` ("Joystick Save File"). | Cadenas del `Jabo_DInput.dll` 1.6.1 original (`"Joystick Save File (*.jsf)"`, `"*.jsf"`, `"rb"`, `"w+b"`); kruckenberg1.wordpress.com (2008) |
+| Un `.jsf` mide **72 bytes**, sin cabecera: 18 enteros de 32 bits little-endian en el orden de la tabla de nombres del plugin: DigitalUp, DigitalDown, DigitalLeft, DigitalRight, AnalogUp, AnalogDown, AnalogLeft, AnalogRight, A, B, Start, Z, L, R, C_Up, C_Down, C_Left, C_Right. | `a.jsf`, `b.jsf`, `z.jsf` reales de la distribución de Project64 1.6 en archive.org (item `project-64-1.6`); tabla de nombres del DLL 1.6.1 |
+| Para teclado, cada valor es el código DirectInput `DIK_*`: los archivos reales dan exactamente las teclas por defecto documentadas del plugin, y coinciden con una exportación del registro de DirectInput7 1.5 (`"DigitalUp Key"=dword:00000048` …). | archive.org; exportación .reg publicada en mgalaxy.com/forum (2015) |
+| **No verificado:** cómo se codifican botones, ejes y POV de un mando dentro de esos valores (el código del DLL 1.6/1.6.1 está empaquetado). TUSA64 solo exporta perfiles de teclado y rechaza los de mando en vez de adivinar. | — |
+| Los perfiles del plugin 1.6.2 de BruceIV son otro formato (cabecera `CP_1.7.1`, 81 bytes, otro orden): TUSA64 los rechaza. | Desensamblado del `Jabo_DInput.dll` de github.com/BruceShankleIV/Project64-1.6.2 |

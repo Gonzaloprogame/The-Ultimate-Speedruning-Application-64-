@@ -344,6 +344,51 @@ public sealed partial class ControlsViewModel : PageViewModel
         });
     }
 
+    /// <summary>Project64 1.6 (Jabo's DirectInput7): save the bindings as a .jsf the plugin loads with its own "Load" button.</summary>
+    [RelayCommand]
+    private void ExportJsf()
+    {
+        var result = JaboJsfFile.Export(Current());
+        if (result.Data is null)
+        {
+            Dialogs.Error("Exportar para Project64 1.6",
+                "Este perfil no se puede guardar como .jsf:\n\n• " + string.Join("\n• ", result.Problems) +
+                "\n\nDe momento el .jsf solo admite teclado. No se sabe con certeza cómo guarda Jabo's DirectInput7 los botones y ejes de un mando, " +
+                "y TUSA64 no escribe un formato sin verificar. Asigna esos controles en el propio plugin de Project64 1.6.");
+            return;
+        }
+        var f = Dialogs.SaveFile("Exportar para Project64 1.6 (Jabo's DirectInput7)", "Joystick Save File|*.jsf", (ProfileName ?? "mando") + JaboJsfFile.Extension);
+        if (f is null) return;
+        State.RunSafe("Exportar .jsf", () =>
+        {
+            File.WriteAllBytes(f, result.Data);
+            var extra = result.Warnings.Count > 0 ? " " + string.Join(" ", result.Warnings) : "";
+            State.Notify($"Guardado {Path.GetFileName(f)}. En Project64 1.6 abre la configuración del plugin de mando (Jabo's DirectInput7) y cárgalo con su botón Load.{extra}", NotifyLevel.Success);
+        });
+    }
+
+    [RelayCommand]
+    private void ImportJsf()
+    {
+        var f = Dialogs.OpenFile("Importar de Project64 1.6 (Jabo's DirectInput7)", "Joystick Save File|*.jsf");
+        if (f is null) return;
+        State.RunSafe("Importar .jsf", () =>
+        {
+            var r = JaboJsfFile.Import(File.ReadAllBytes(f));
+            Show(_profile with
+            {
+                Name = Path.GetFileNameWithoutExtension(f),
+                Family = ControllerFamily.Keyboard,
+                DeviceName = "Teclado",
+                DeviceInstanceGuid = null,
+                Bindings = r.Bindings,
+            });
+            Dirty = true;
+            if (r.Warnings.Count > 0) State.Notify(string.Join(" ", r.Warnings), NotifyLevel.Warning);
+            else State.Notify($"Importado {Path.GetFileName(f)}.", NotifyLevel.Success);
+        });
+    }
+
     private Project64Install? FindProject64()
     {
         var dir = State.ActiveProfile?.Project64.InstallDirectory;
