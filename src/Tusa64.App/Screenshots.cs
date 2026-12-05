@@ -63,6 +63,12 @@ internal static class Screenshots
                 await Settle(window, 300);
                 ScrollPageToEnd(window);
             });
+            await Shot(window, vm, state, outDir, "07c-layout-pixel", Page<LiveSplitViewModel>(), async () =>
+            {
+                Page<LiveSplitViewModel>().Pixel.Refresh();
+                await Settle(window, 300);
+                ScrollTo<PixelLayoutViewModel>(window);
+            });
             await Shot(window, vm, state, outDir, "08-controles", Page<ControlsViewModel>(), null);
             await Shot(window, vm, state, outDir, "09-autostop", Page<AutoStopViewModel>(), () => Page<AutoStopViewModel>().RunAllSimulationsCommand.ExecuteAsync(null));
             await Shot(window, vm, state, outDir, "10-perfiles", Page<ProfilesViewModel>(), null);
@@ -104,6 +110,23 @@ internal static class Screenshots
     }
 
     /// <summary>Scroll the page's main scroll viewer (the tallest one) to the bottom.</summary>
+    /// <summary>Scrolls the page so the card bound to a <typeparamref name="T"/> starts at the top of the view.</summary>
+    private static void ScrollTo<T>(DependencyObject root)
+    {
+        FrameworkElement? card = null;
+        ScrollViewer? viewer = null;
+        void Walk(DependencyObject d)
+        {
+            if (card is null && d is Border b && b.DataContext is T && b.Parent is not Border) card = b;
+            if (d is ScrollViewer sv && sv.ScrollableHeight > 0 && (viewer is null || sv.ExtentHeight > viewer.ExtentHeight)) viewer = sv;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Walk(VisualTreeHelper.GetChild(d, i));
+        }
+        Walk(root);
+        if (card is null || viewer is null) return;
+        var top = card.TransformToAncestor(viewer).Transform(new Point(0, 0)).Y;
+        viewer.ScrollToVerticalOffset(viewer.VerticalOffset + top - 8);
+    }
+
     private static void ScrollPageToEnd(DependencyObject root)
     {
         ScrollViewer? best = null;

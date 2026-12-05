@@ -225,7 +225,7 @@ public static class PixelArt
             PixelIcon.FireKey => FireKey,
             PixelIcon.SkyStar => Star,
             PixelIcon.Down => ArrowDown,
-            PixelIcon.Up => ArrowDown.Reverse().ToArray(),
+            PixelIcon.Up => Enumerable.Reverse(ArrowDown).ToArray(),
             PixelIcon.Clock => Clock,
             _ => Gem,
         };

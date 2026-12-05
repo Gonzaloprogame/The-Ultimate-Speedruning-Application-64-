@@ -18,6 +18,22 @@ public static class PixelLayout
         (TextFontName, "VT323-Regular.ttf"),
     };
 
+    public enum FontState { Missing, CurrentUserOnly, AllUsers }
+
+    /// <summary>
+    /// Whether each pixel font is installed: in the Windows Fonts folder or listed by the system (all users), or only
+    /// in the per-user fonts folder (%LOCALAPPDATA%\Microsoft\Windows\Fonts, where the font viewer's "Install" puts it).
+    /// </summary>
+    public static IReadOnlyList<(string Family, string File, FontState State)> CheckFonts(
+        string machineFontsDir, string userFontsDir, IReadOnlyCollection<string> systemFamilies) =>
+        Fonts.Select(f =>
+        {
+            var state = File.Exists(Path.Combine(machineFontsDir, f.File)) || systemFamilies.Contains(f.Family, StringComparer.OrdinalIgnoreCase)
+                ? FontState.AllUsers
+                : File.Exists(Path.Combine(userFontsDir, f.File)) ? FontState.CurrentUserOnly : FontState.Missing;
+            return (f.Family, f.File, state);
+        }).ToList();
+
     private static readonly Rgb Clear = new(0, 0, 0, 0);
     private static Rgb Shade(byte alpha) => new(8, 4, 20, alpha);
 

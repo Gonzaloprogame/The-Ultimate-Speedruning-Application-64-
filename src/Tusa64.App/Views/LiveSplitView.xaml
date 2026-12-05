@@ -98,6 +98,93 @@
                 </Border>
             </Grid>
 
+            <!-- Pixel layout -->
+            <Border Style="{StaticResource Card}" DataContext="{Binding Pixel}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Preview: same fonts, background and icons the layout uses -->
+                    <Border Width="{Binding PreviewWidth}" VerticalAlignment="Top" SnapsToDevicePixels="True" UseLayoutRounding="True"
+                            RenderOptions.BitmapScalingMode="NearestNeighbor" TextOptions.TextFormattingMode="Display">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding Background}" Stretch="UniformToFill" AlignmentY="Top"/>
+                        </Border.Background>
+                        <StackPanel TextElement.Foreground="#F4F0FF">
+                            <Border Background="{Binding TitleBackground}" Padding="6,6">
+                                <DockPanel>
+                                    <Image DockPanel.Dock="Left" Source="{Binding GameIcon}" Width="32" Height="32" Margin="0,0,6,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding GameName}" FontFamily="{Binding TitleFont}" FontSize="12" Foreground="{Binding TitleBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding CategoryName}" FontFamily="{Binding TitleFont}" FontSize="12" Foreground="{Binding TitleBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding Background}" Height="{Binding Height}" BorderBrush="#968C5AD2" BorderThickness="0,0,0,1">
+                                            <DockPanel Margin="7,0">
+                                                <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="32" Height="32" Margin="0,0,6,0"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontFamily="{Binding DataContext.TextFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}" FontSize="22" Width="58" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Delta}" Foreground="{Binding DeltaBrush}" FontFamily="{Binding DataContext.TextFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}" FontSize="22" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" FontFamily="{Binding DataContext.TextFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}" FontSize="22" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Background="{Binding TimerBackground}" Height="{Binding TimerHeight}">
+                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{Binding TimerBrush}" FontFamily="{Binding TextFont}">
+                                    <Run Text="14:02" FontSize="64"/><Run Text=".6" FontSize="44"/>
+                                </TextBlock>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Info}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding Background}" Height="{Binding Height}">
+                                            <DockPanel Margin="7,0" TextElement.FontFamily="{Binding DataContext.TextFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontSize="22" VerticalAlignment="Center"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Delta}" Foreground="{Binding DeltaBrush}" FontSize="22" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="22" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Style="{StaticResource H2}" Text="Layout Pixel ★"/>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Text="El layout propio de TUSA64: fuentes pixel (Press Start 2P y VT323), un cielo nocturno pixelado de fondo y un icono pixel en cada split (llave, estrella, flechas, reloj…). Todo el arte es original. Una fila por split, sin huecos."/>
+                        <Label Content="Fuentes (LiveSplit solo usa fuentes instaladas en Windows)"/>
+                        <ItemsControl ItemsSource="{Binding FontRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,1"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button Content="Instalar fuentes…" Command="{Binding InstallFontsCommand}" ToolTip="Abre cada fuente con el visor de fuentes de Windows; allí pulsas «Instalar»"/>
+                            <Button Content="Abrir carpeta de fuentes" Command="{Binding OpenFontsFolderCommand}" ToolTip="Clic derecho sobre cada .ttf ▸ «Instalar para todos los usuarios»"/>
+                            <Button Content="Comprobar de nuevo" Command="{Binding RefreshCommand}"/>
+                        </WrapPanel>
+                        <Label Content="Splits" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding SplitsInfo}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        <CheckBox Content="Poner los iconos pixel en mis splits (se guarda copia de seguridad)" IsChecked="{Binding ApplyIcons}" Margin="0,4,0,2"/>
+                        <CheckBox Content="Reemplazar también los iconos que puse yo" IsChecked="{Binding ReplaceOwnIcons}" IsEnabled="{Binding ApplyIcons}" Margin="20,2"/>
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Content="Crear layout Pixel y usarlo" Style="{StaticResource Primary}" Command="{Binding CreateCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- Layout designer -->
             <Border Style="{StaticResource Card}" DataContext="{Binding Designer}">
                 <StackPanel>

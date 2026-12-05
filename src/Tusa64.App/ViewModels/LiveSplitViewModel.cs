@@ -11,14 +11,17 @@ public sealed partial class LiveSplitViewModel : PageViewModel
 {
     public LiveSplitViewModel(AppState state) : base(state)
     {
-        Designer = new LayoutDesignerViewModel(state, path =>
+        void Saved(string path)
         {
             ReloadLayouts();
             SelectedLayout = Layouts.FirstOrDefault(l => string.Equals(l.Path, path, StringComparison.OrdinalIgnoreCase)) ?? SelectedLayout;
-        });
+        }
+        Designer = new LayoutDesignerViewModel(state, Saved);
+        Pixel = new PixelLayoutViewModel(state, Saved);
     }
 
     public LayoutDesignerViewModel Designer { get; }
+    public PixelLayoutViewModel Pixel { get; }
 
     public override string Title => "LiveSplit";
 
