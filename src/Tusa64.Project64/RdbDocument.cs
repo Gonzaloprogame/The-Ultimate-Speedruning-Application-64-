@@ -6,7 +6,7 @@ namespace Tusa64.Project64;
 /// Minimal, lossless editor for Project64 1.6's ROM database (Project64.rdb): an INI-like text file in Latin-1 with
 /// CRLF line endings, one section per ROM named "[CRC1-CRC2-C:country]" (format string "%08X-%08X-C:%X" in
 /// Project64.exe 1.6). Only the lines TUSA64 changes are touched; comments, spacing, order and every other ROM entry
-/// are written back byte for byte.
+/// are written back byte for byte. The same line-preserving editor is used for GLideN64.ini (Qt QSettings IniFormat).
 /// </summary>
 public sealed class RdbDocument
 {

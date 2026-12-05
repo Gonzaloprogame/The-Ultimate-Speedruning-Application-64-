@@ -94,6 +94,19 @@ public sealed partial class Project64ViewModel : PageViewModel
             Details += pending == 0
                 ? "\nAjustes de Options/Advanced como en la guía oficial de wermi (Limit FPS activado)."
                 : $"\n{pending} ajuste(s) de Options/Advanced distintos de la guía oficial de wermi. 'Configurarlo todo' los aplica (registro + Project64.rdb + plugins de la guía), con vista previa y copia de seguridad.";
+            try
+            {
+                var gli = GlideN64Config.IniPath(value);
+                if (File.Exists(gli) && RdbDocument.Load(gli) is var ini && GlideN64Config.Location(ini, GlideN64Config.Settings[0]) is { } at)
+                {
+                    var fb = ini.Get(at.Section, at.Key)?.Trim();
+                    var g = GlideN64Config.Differences(ini).Count;
+                    Details += fb == "1"
+                        ? "\n⚠ GLideN64: 'Emulate frame buffer' está activado; la guía pide desactivarlo (añade retraso)."
+                        : g == 0 ? "\nGLideN64: ajustes como en la guía (frame buffer desactivado, 720p)." : $"\nGLideN64: {g} ajuste(s) distintos de la guía (frame buffer desactivado).";
+                }
+            }
+            catch (IOException) { }
             if (IsUnderProgramFiles(value)) Details += "\n⚠ Está dentro de Program Files: la guía pide instalarlo en otra carpeta (p. ej. C:\\Project64 1.6).";
             return;
         }

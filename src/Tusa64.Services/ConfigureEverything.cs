@@ -55,6 +55,8 @@ public sealed class ConfigurationPlan
     /// <summary>Project64 1.6 managed following wermi's guide; <see cref="Pj64RomKey"/> is the Project64.rdb section of the chosen ROM.</summary>
     public bool Project64v16Managed { get; set; }
     public string? Pj64RomKey { get; set; }
+    /// <summary>GLideN64.ini of LINK's GLideN64 when TUSA64 manages it (verified after applying).</summary>
+    public string? GlideN64IniPath { get; set; }
     public bool HasErrors => Checks.Any(c => c.Status == CheckStatus.Error);
 }
 
@@ -257,6 +259,7 @@ public sealed class ConfigureEverythingService
 
         // 2. Plugins recommended by the guide.
         var family = profile.Controller.Family;
+        var linkGlideN64 = false; // graphics plugin after the plan is LINK's GLideN64
         foreach (var slot in new[] { Pj64v16PluginSlot.Graphics, Pj64v16PluginSlot.Audio, Pj64v16PluginSlot.Controller })
         {
             if (slot == Pj64v16PluginSlot.Controller && !profile.Project64.ManageInputPlugin) continue;
@@ -267,6 +270,7 @@ public sealed class ConfigureEverythingService
             var currentMatch = File.Exists(currentPath) ? recommended.FirstOrDefault(p => Project64v16.Matches(p, currentPath)) : null;
             if (currentMatch is not null)
             {
+                if (slot == Pj64v16PluginSlot.Graphics) linkGlideN64 = currentMatch == Project64v16.LinkGlideN64;
                 checks.Add(CheckResult.Ok("Plugins", $"{label}: {currentMatch.Name} ({current}) — el de la guía"));
                 continue;
             }
@@ -275,6 +279,7 @@ public sealed class ConfigureEverythingService
                 var name = Project64v16.DllValueName(slot);
                 regPreview.Add($@"Dll\{name}: {current} → {found.FileName}   [{label}: {found.Plugin.Name}]");
                 regWrites.Add((Project64v16.DllSubKey, name, RegValue.Str(found.FileName)));
+                if (slot == Pj64v16PluginSlot.Graphics) linkGlideN64 = found.Plugin == Project64v16.LinkGlideN64;
                 checks.Add(CheckResult.Ok("Plugins", $"{label}: se seleccionará {found.Plugin.Name} ({found.FileName}) como pide la guía"));
             }
             else
@@ -294,6 +299,10 @@ public sealed class ConfigureEverythingService
                 RegistryValues = regWrites.Select(w => (w.Item1, w.Item2)).ToList(),
             });
         }
+
+        // 2b. LINK's GLideN64 internal settings (Plugin\GLideN64.ini) as in the guide's screenshot.
+        if (linkGlideN64) PlanGlideN64(plan, pj);
+        checks.Add(CheckResult.Ok("Plugins", "Audio y mando: según la guía, Azimer (versión parcheada) y Octomino funcionan con sus valores por defecto; TUSA64 no toca su configuración interna."));
 
         // 3. ROM settings in Project64.rdb (per ROM: needs the ROM to know its RDB section).
         var rdbPath = Project64v16.RdbPath(pj);
@@ -330,6 +339,45 @@ public sealed class ConfigureEverythingService
 
         if (plan.FileChanges.Count > 0 && _probe.IsProject64Running())
             checks.Add(CheckResult.Fail("Project64", "Cierra Project64 antes de aplicar cambios (guarda sus ajustes al cerrarse y tiene la RDB cargada)."));
+    }
+
+    private static void PlanGlideN64(ConfigurationPlan plan, Project64Install pj)
+    {
+        var checks = plan.Checks;
+        var path = GlideN64Config.IniPath(pj);
+        if (!File.Exists(path))
+        {
+            checks.Add(CheckResult.Warn("GLideN64", $"No existe {path}. Abre una vez Options ▸ Configure Graphics Plugin y pulsa OK; luego vuelve a aplicar. Guía: {GlideN64Config.GuidePage}"));
+            return;
+        }
+        try
+        {
+            var ini = RdbDocument.Load(path);
+            if (!GlideN64Config.CanEdit(ini))
+            {
+                checks.Add(CheckResult.Warn("GLideN64", $"Formato de {GlideN64Config.FileName} no reconocido (falta el perfil activo); TUSA64 no lo toca. Desactiva 'Emulate frame buffer' a mano. Guía: {GlideN64Config.GuidePage}"));
+                return;
+            }
+            plan.GlideN64IniPath = path;
+            var diffs = GlideN64Config.Differences(ini);
+            if (diffs.Count == 0)
+            {
+                checks.Add(CheckResult.Ok("GLideN64", "Frame buffer desactivado, 720p y pestaña Emulation ya como en la guía"));
+                return;
+            }
+            var preview = diffs.Select(d => $"{d.Setting.Group}\\{d.Setting.Key}: {d.Current ?? "(sin valor)"} → {d.Setting.Value}   [{d.Setting.Label}]").ToList();
+            if (GlideN64Config.LayoutOf(ini) == GlideN64Layout.Legacy)
+                preview.Add("Archivo en formato antiguo: el plugin lo leerá y lo convertirá a su formato de perfiles la próxima vez que se abra.");
+            plan.FileChanges.Add(new PlannedFileChange(path, "Ajustes de LINK's GLideN64 (GLideN64.ini)", preview, () =>
+            {
+                var doc = RdbDocument.Load(path);
+                GlideN64Config.Apply(doc, diffs.Select(d => d.Setting));
+                doc.Save(path);
+            }));
+            var fb = diffs.Any(d => d.Setting.Required);
+            checks.Add(CheckResult.Ok("GLideN64", $"{diffs.Count} ajuste(s) de GLideN64 se pondrán como en la guía" + (fb ? " (incluye desactivar el frame buffer, que añade retraso)" : "")));
+        }
+        catch (Exception ex) { checks.Add(CheckResult.Fail("GLideN64", ex.Message)); }
     }
 
     private void PlanLiveSplit(ConfigurationPlan plan, GameDefinition game, GameCategory? category)
@@ -439,6 +487,13 @@ public sealed class ConfigureEverythingService
                     ? CheckResult.Ok("Verificación", $"Ajustes de la ROM [{key}] releídos en Project64.rdb: coinciden con la guía")
                     : CheckResult.Fail("Verificación", "Ajustes de la ROM distintos tras releer: " + string.Join(", ", rom.Select(r => r.Setting.Key))));
             }
+        }
+        if (plan.GlideN64IniPath is { } gPath && File.Exists(gPath))
+        {
+            var g = GlideN64Config.Differences(RdbDocument.Load(gPath));
+            results.Add(g.Count == 0
+                ? CheckResult.Ok("Verificación", "GLideN64.ini releído: frame buffer desactivado y ajustes como en la guía")
+                : CheckResult.Fail("Verificación", "GLideN64.ini distinto tras releer: " + string.Join(", ", g.Select(d => d.Setting.Key))));
         }
         if (File.Exists(plan.SplitsPath))
         {

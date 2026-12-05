@@ -25,7 +25,8 @@ Con Project64 1.6, *Configurar todo* lo deja exactamente como la [guía oficial 
 * **Advanced**: Recompiler, *Check Memory Advance*, **8 MB**, Advanced Block Linking *On*, y las tres casillas marcadas. **Limit FPS** activado (obligatorio en speedrun.com).
 * **Rom Settings** de tu ROM (en `Project64.rdb`): CPU *Default*, SMC *Cache*, **8 MB**, ABL *Default*, *Use First Used Save Type*, **Counter Factor 1**, *Use TLB* y *Register caching* marcados, el resto desmarcado.
 * **Plugins**: LINK's GLideN64 y Azimer's HLE v0.70 WIP 10 si están en `Plugin\` (vienen en el paquete de la guía). Avisa si falta PJ64 Fixups (RSP), que TUSA64 no instala.
-* Dentro de los plugins quedan a mano: *frame buffer emulation* desactivado y 720p en GLideN64, y el rango/zona muerta del mando.
+* **LINK's GLideN64** (`Plugin\GLideN64.ini`): *Emulate frame buffer* **desactivado** (la guía: añade retraso), ventana a **1280×720** (720p recomendado) y la pestaña *Emulation* como en la captura de la guía (*per-game settings*, mip-mapping y ruido marcados; *per-pixel lighting*, gamma y 2D a resolución N64 desmarcados; líneas negras *Never*; fondos *Stripped*). La resolución a pantalla completa no se toca.
+* **Azimer** y **Octomino**: según la guía funcionan con sus valores por defecto, así que TUSA64 no cambia su configuración. El rango/zona muerta del mando y la asignación de botones se ajustan en el plugin de mando.
 
 **Instalarlo**: en la página *Project64*, *Abrir la página de descarga de la guía*, descarga `Project64 1.6 (wermi's build v7).exe`, elígelo y una carpeta vacía fuera de Program Files (p. ej. `C:\Project64 1.6`). TUSA64 comprueba su SHA-256 y solo ejecuta ese paquete verificado.
 
