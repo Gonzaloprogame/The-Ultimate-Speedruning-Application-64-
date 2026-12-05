@@ -37,8 +37,16 @@ public static class PixelLayout
     private static readonly Rgb Clear = new(0, 0, 0, 0);
     private static Rgb Shade(byte alpha) => new(8, 4, 20, alpha);
 
+    /// <summary>
+    /// The pixel layout always uses a one-line title: two 16 px lines do not fit in the height LiveSplit gives the
+    /// Title (1.7 lines), and on one line LiveSplit shortens it itself ("SM64 - 120 Star") when it does not fit.
+    /// </summary>
+    public static LayoutSpec Adjust(LayoutSpec spec) => spec with { SingleLineTitle = true };
+
+    /// <summary>The theme for <paramref name="spec"/> (pass it through <see cref="Adjust"/> and write the layout with that spec).</summary>
     public static LayoutTheme Theme(LayoutSpec spec, bool withBackground = true)
     {
+        spec = Adjust(spec);
         var theme = new LayoutTheme
         {
             Name = Name,

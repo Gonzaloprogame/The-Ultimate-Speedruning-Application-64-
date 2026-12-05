@@ -55,8 +55,7 @@ public sealed partial class PixelLayoutViewModel : ObservableObject
 
     [ObservableProperty] private ImageSource? background;
     [ObservableProperty] private ImageSource? gameIcon;
-    [ObservableProperty] private string gameName = "";
-    [ObservableProperty] private string categoryName = "";
+    [ObservableProperty] private string titleText = "";
     [ObservableProperty] private double previewWidth = 320;
     [ObservableProperty] private Brush? titleBrush;
     [ObservableProperty] private Brush? timerBrush;
@@ -80,6 +79,10 @@ public sealed partial class PixelLayoutViewModel : ObservableObject
         return img;
     }
 
+    /// <summary>"Super Mario 64" → "SM64": initials, numbers kept whole.</summary>
+    private static string Acronym(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.IsDigit(w[0]) ? w : w[..1].ToUpperInvariant()));
+
     private LayoutSpec Spec()
     {
         var p = _state.ActiveProfile;
@@ -96,7 +99,7 @@ public sealed partial class PixelLayoutViewModel : ObservableObject
             GameName = game?.Name ?? "Super Mario 64",
             CategoryName = category?.Name ?? "16 Star",
             Segments = segments,
-            SingleLineTitle = false,
+            SingleLineTitle = true,
         };
     }
 
@@ -108,8 +111,9 @@ public sealed partial class PixelLayoutViewModel : ObservableObject
         PreviewWidth = theme.Width;
         Background = Png(theme.BackgroundImagePng!);
         GameIcon = Png(PixelArt.IconPng(PixelIcon.Game));
-        GameName = spec.GameName;
-        CategoryName = spec.CategoryName;
+        // One-line title, shortened like LiveSplit does when it does not fit ("SM64 - 16 Star").
+        var full = $"{spec.GameName} - {spec.CategoryName}";
+        TitleText = full.Length * 16 + 48 <= theme.Width ? full : $"{Acronym(spec.GameName)} - {spec.CategoryName}";
         TitleBrush = LayoutPreview.Solid(theme.TitleText ?? theme.Text);
         TitleBackground = new LinearGradientBrush(Color.FromArgb(theme.Title1.A, theme.Title1.R, theme.Title1.G, theme.Title1.B),
             Color.FromArgb(theme.Title2.A, theme.Title2.R, theme.Title2.G, theme.Title2.B), 90);

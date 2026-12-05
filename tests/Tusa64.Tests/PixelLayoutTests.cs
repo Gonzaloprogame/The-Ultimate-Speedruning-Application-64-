@@ -142,8 +142,9 @@ public class PixelLayoutTests
     [Fact]
     public void PixelLayoutUsesPixelFontsIconsAndItsOwnBackground()
     {
-        var theme = PixelLayout.Theme(Sm64_120);
-        var doc = LayoutWriter.Build(theme, Sm64_120);
+        var spec = PixelLayout.Adjust(Sm64_120 with { SingleLineTitle = false });
+        var theme = PixelLayout.Theme(spec);
+        var doc = LayoutWriter.Build(theme, spec);
         var settings = doc.Root!.Element("Settings")!;
 
         Assert.Equal("Image", settings.Element("BackgroundType")!.Value);
@@ -156,6 +157,7 @@ public class PixelLayoutTests
 
         var title = doc.Descendants("Component").Single(c => c.Element("Path")!.Value == "LiveSplit.Title.dll").Element("Settings")!;
         Assert.Equal("True", title.Element("OverrideTitleFont")!.Value);
+        Assert.Equal("True", title.Element("SingleLine")!.Value);
         Assert.Equal(new LiveSplitFont("Press Start 2P", 16).ToBase64(), title.Element("TitleFont")!.Value);
 
         var splits = doc.Descendants("Component").Single(c => c.Element("Path")!.Value == "LiveSplit.Splits.dll").Element("Settings")!;

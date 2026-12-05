@@ -129,7 +129,7 @@ public class LayoutDesignerTests
             ("120 Star", new[] { "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Tippy", "Bowser in the Sky" }),
         })
         {
-            var spec = Sm64_16 with { CategoryName = category, Segments = segments, SingleLineTitle = false };
+            var spec = PixelLayout.Adjust(Sm64_16 with { CategoryName = category, Segments = segments });
             var name = Path.Combine(dir, "Pixel - " + category);
             LayoutWriter.Save(PixelLayout.Theme(spec), spec, name + ".lsl");
             var splits = SplitsFile.Create("Super Mario 64", category, segments);

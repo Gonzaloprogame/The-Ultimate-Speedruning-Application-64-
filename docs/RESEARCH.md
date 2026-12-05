@@ -171,3 +171,30 @@ Fuentes: el `GLideN64_LINK_4.2.dll` de la build v7 de wermi (cadenas y desensamb
   - 16 Star tiene la variable *Route* (No LBLJ / LBLJ).
   - Según el reglamento, el tiempo empieza al encender la consola, que es `launchStart`.
 - **AutoStop y autosplitter a la vez.** AutoStop solo manda el split final si LiveSplit está en *Running*. Si el autosplitter ya terminó la run, LiveSplit está en *Ended* y AutoStop no manda nada. Además, en LiveSplit (`TimerModel`) `split` solo actúa en *Running*, y `skipsplit` solo en *Running*/*Paused* y nunca en el último segmento.
+
+## Imágenes en LiveSplit (iconos y fondo) y el layout Pixel (verificado el 2026-12-05)
+
+- **Formato.** LiveSplit guarda cada imagen como un `System.Drawing.Bitmap` serializado con `BinaryFormatter`, en base64 dentro de CDATA:
+  - en el `.lss`: `GameIcon` y el `Icon` de cada segmento;
+  - en el `.lsl`: `BackgroundImage`.
+
+  Un `Bitmap` serializa un solo miembro, `Data`, con los bytes PNG. Por eso el flujo es un prefijo fijo de 161 bytes, el PNG y el byte final `0x0B`. El prefijo tiene la cabecera, la biblioteca `System.Drawing, Version=4.0.0.0…`, la clase `System.Drawing.Bitmap` con el miembro `Data` (array de Byte), una referencia y la cabecera del array con su longitud.
+  - `LiveSplitImage` lo escribe.
+  - Un test compara los 156 primeros bytes con un icono real guardado por LiveSplit (`tests/run_files/Celeste - Any% (1.2.1.5).lss` de livesplit-core).
+- **Quién lo lee.**
+  - LiveSplit (.NET) lee el fondo del layout con `BinaryFormatter` (`SettingsHelper.GetImageFromElement`).
+  - Los `.lss` los abre livesplit-core. No ejecuta `BinaryFormatter`: salta 212 caracteres base64 (159 bytes), descarta 2 bytes más y el último (`helper.rs`, `image()`). Por eso el PNG tiene que empezar en el byte 161, y así es.
+- **Cómo se dibujan.**
+  - El fondo (`BackgroundType = Image`) se recorta al aspecto de la ventana, se escala con bicúbica una vez y se copia 1:1 (`TimerForm.CreateBakedBackground`). TUSA64 lo genera al tamaño exacto del layout, así a 100 % de escala los píxeles se ven nítidos.
+  - Los iconos se dibujan a `IconSize`. Se generan a 32 × 32 (arte de 16 × 16, cada píxel = 2 × 2) con `IconSize = 32` y filas de 25 + 9 px.
+- **Fuentes pixel.**
+  - *Press Start 2P* tiene una rejilla de 1/8 de em: a 16 px cada píxel de la fuente son 2 px de pantalla. Su ascent + descent = 1 em (1000 + 0).
+  - *VT323* tiene 800 + 200 = 1 em y es estrecha (avance 0,4 em), así que caben los nombres largos.
+  - Para los nombres que aun así no caben, se activan las abreviaturas automáticas de LiveSplit (`AbbreviationExtensions`).
+  - Origen: repositorio oficial de Google Fonts (OFL 1.1). Hashes en `data/fonts/README.md`.
+- **CI.**
+  - Instala las dos fuentes en el runner: carpeta Fonts, registro y `AddFontResource`.
+  - Carga el layout Pixel con `XMLLayoutFactory`. Falla si GDI+ sustituye las fuentes o si el fondo no carga.
+  - Abre el `.lss` de muestra con `StandardFormatsRunFactory` (livesplit-core, cargado como hace `TimerForm`: `x64\livesplit_core.dll`) y falla si algún icono no carga.
+  - Dibuja el fondo como `TimerForm`.
+

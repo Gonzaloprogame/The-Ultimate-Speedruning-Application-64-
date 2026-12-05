@@ -18,12 +18,13 @@ public static class LayoutWriter
 {
     /// <summary>
     /// Line height of a font relative to its pixel size, as GDI+ measures it (cell ascent + descent over the em):
-    /// Segoe UI-like fonts ≈ 1.33; the bundled pixel fonts have ascent + descent = 1 em (Press Start 2P 1000 + 0,
-    /// VT323 800 + 200, from their hhea tables).
+    /// Segoe UI-like fonts ≈ 1.33; Press Start 2P 1.125 (the Title of LiveSplit 1.8.37 measured 30.6 px = 1.7 × 18 at
+    /// 16 px in CI); VT323 has ascent + descent = 1 em (800 + 200, hhea).
     /// </summary>
     public static float LineFactor(string font) => font switch
     {
-        "Press Start 2P" or "VT323" => 1.0f,
+        "Press Start 2P" => 1.125f,
+        "VT323" => 1.0f,
         _ => 1.33f,
     };
 
@@ -32,7 +33,9 @@ public static class LayoutWriter
         string titleFont = t.TitleFont ?? t.TextFont;
         float titleSize = t.TitleFont is null ? t.TextSize : t.TitleSize;
         float line = titleSize * LineFactor(titleFont) * 1.7f;
-        float title = s.SingleLineTitle ? line : line * 1.45f;
+        // LiveSplit's Title is 1.7 × the measured line height whatever the line count; the extra factor for two lines is
+        // what the Segoe UI layouts measured (≈ 1.46 em per line), so it is only applied to those fonts.
+        float title = s.SingleLineTitle || LineFactor(titleFont) < 1.3f ? line : line * 1.45f;
         float splits = s.Rows * (26 + t.SplitHeight); // 25 + SplitHeight per row plus its 1 px separator (measured with LiveSplit 1.8.37)
         int info = (s.ShowPreviousSegment ? 1 : 0) + (s.ShowSumOfBest ? 1 : 0) + (s.ShowBestPossibleTime ? 1 : 0);
         return title + splits + t.TimerHeight + info * 31;

@@ -53,6 +53,22 @@ El **diseñador de layouts** (página LiveSplit) crea layouts con fondos de colo
 
 <sub>Arriba, el diseñador. Abajo, cuatro layouts generados, cargados y dibujados por <b>LiveSplit 1.8.37 real</b> en CI (con una run en marcha). A la derecha, el layout por defecto de LiveSplit, para comparar: deja filas vacías porque reserva más filas que splits tiene la run.</sub>
 
+## 👾 Layout Pixel
+
+El layout propio de TUSA64, en la página LiveSplit:
+
+- **fuentes pixel**: *Press Start 2P* y *VT323*, con licencia libre (incluidas);
+- **cielo nocturno pixelado** de fondo, generado al tamaño exacto de la ventana;
+- **un icono pixel en cada split**: llaves de Bowser, flechas de *Basement*/*Upstairs*, reloj de *Tippy* y estrella final. Todo el arte es original.
+
+Un botón crea el layout, lo asigna al perfil y pone los iconos en tus splits (con copia de seguridad, sin tocar tus tiempos ni tus propios iconos). TUSA64 no instala las fuentes por su cuenta: te abre el visor de fuentes de Windows y tú pulsas *Instalar*.
+
+<img src="docs/images/screenshots/layout-pixel-livesplit.png" alt="Layout Pixel dibujado por LiveSplit">
+
+<sub>El layout Pixel con 3 y 6 splits, cargado y dibujado por <b>LiveSplit 1.8.37 real</b> en CI, con las fuentes instaladas y los iconos leídos del <code>.lss</code> por el propio LiveSplit.</sub>
+
+<img src="docs/images/screenshots/07c-layout-pixel.png" alt="Tarjeta Layout Pixel en TUSA64">
+
 ## 🖥️ La aplicación
 
 <table>

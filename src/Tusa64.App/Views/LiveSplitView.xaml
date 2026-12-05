@@ -114,13 +114,10 @@
                             <ImageBrush ImageSource="{Binding Background}" Stretch="UniformToFill" AlignmentY="Top"/>
                         </Border.Background>
                         <StackPanel TextElement.Foreground="#F4F0FF">
-                            <Border Background="{Binding TitleBackground}" Padding="6,6">
+                            <Border Background="{Binding TitleBackground}" Padding="6,2" Height="31">
                                 <DockPanel>
-                                    <Image DockPanel.Dock="Left" Source="{Binding GameIcon}" Width="32" Height="32" Margin="0,0,6,0"/>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding GameName}" FontFamily="{Binding TitleFont}" FontSize="12" Foreground="{Binding TitleBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding CategoryName}" FontFamily="{Binding TitleFont}" FontSize="12" Foreground="{Binding TitleBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
+                                    <Image DockPanel.Dock="Left" Source="{Binding GameIcon}" Width="26" Height="26" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding TitleText}" FontFamily="{Binding TitleFont}" FontSize="16" Foreground="{Binding TitleBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
                             </Border>
                             <ItemsControl ItemsSource="{Binding Rows}">

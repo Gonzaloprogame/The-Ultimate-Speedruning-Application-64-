@@ -75,6 +75,15 @@ Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en 
   * AutoStop puede seguir activado a la vez: solo envía el split final si LiveSplit sigue en marcha, así que nunca parte dos veces.
 * *Usar mis splits* hace que el perfil use tu `.lss`. TUSA64 solo lo cambia si aplicas *Configurar todo*, que antes muestra cada cambio y hace copia.
 * Importa tu layout a la biblioteca y pulsa *Usar en el perfil*.
+* **Layout Pixel ★** (página LiveSplit): el layout propio de TUSA64.
+  * Fuentes pixel: *Press Start 2P* para el título y *VT323* para splits y timer. Las dos tienen licencia libre (OFL) y vienen con TUSA64 en `Data\fonts`.
+  * Fondo de cielo nocturno pixelado, del tamaño exacto de la ventana, y paneles translúcidos encima.
+  * Un icono pixel de 32 px en cada split: llave morada (*Dark World*), llave con fuego (*Fire Sea*), flechas (*Basement* / *Upstairs*), reloj (*Tippy*) y estrella (*Bowser in the Sky*). Todo el arte es original de TUSA64.
+  * **Fuentes**: LiveSplit solo usa fuentes instaladas. La tarjeta dice si lo están. *Instalar fuentes…* abre cada una en el visor de fuentes de Windows, y eres tú quien pulsa *Instalar*: TUSA64 no instala nada por su cuenta. Lo más seguro es clic derecho sobre el `.ttf` ▸ *Instalar para todos los usuarios*. Luego reinicia LiveSplit.
+  * *Crear layout Pixel y usarlo*:
+    * crea un `.lsl` nuevo (nunca sobrescribe otro) y lo asigna al perfil;
+    * si marcas la casilla, pone los iconos en tus splits, con LiveSplit cerrado y con copia de seguridad;
+    * no toca tus tiempos ni los iconos que ya tuvieras, salvo que marques *Reemplazar también los iconos que puse yo*.
 * **Diseñador de layouts** (abajo en la página LiveSplit): genera layouts con fondos de color y **una fila por split, sin huecos vacíos**.
   * Elige los colores: automáticos, a partir de un color (preajustes o `#RRGGBB`) o sacados de una imagen (tu overlay o fondo de stream).
   * Prueba miles de combinaciones de colores y fuentes de Windows en tu PC, sin internet ni servicios externos. Puntúa el contraste (WCAG) del texto y de los colores de adelanto/retraso, y afina las mejores.
