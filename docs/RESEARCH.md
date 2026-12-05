@@ -65,9 +65,32 @@ Si una firma de versión estuviera mal, el fallo es seguro: AutoStop no reconoce
 ## Localización de la RAM de la N64 en el proceso del emulador
 
 En lugar de depender de direcciones internas de una versión concreta de Project64, TUSA64:
-1. Enumera las regiones de memoria *committed* y de lectura/escritura del proceso (≥ 4 MB) con `VirtualQueryEx`.
+1. Enumera la memoria *committed* y legible del proceso con `VirtualQueryEx` y une las regiones contiguas de una misma reserva (≥ 4 MB, alguna de escritura).
 2. Acepta como candidata la que tiene `osMemSize` (0x318) = 0x400000 u 0x800000 respetando el orden de palabras de Project64.
 3. Confirma el juego y la versión con la firma en RAM del módulo antes de evaluar ninguna condición.
+
+Por qué se unen regiones, según el código de Project64 1.x ([pj64team/Project64-Legacy](https://github.com/pj64team/Project64-Legacy), la rama 1.6.x publicada por el equipo de Project64; es posterior a la 1.6, así que lo que importa se comprueba además con la 1.6 real en la CI, abajo):
+
+| Hecho | Fuente |
+|---|---|
+| La RDRAM está al principio de un bloque reservado de 512 MB: `N64MEM = VirtualAlloc(NULL, 0x20000000, MEM_RESERVE \| MEM_TOP_DOWN, …)` y se *commitean* 4 MB (otros 4 MB si la ROM usa 8 MB). | `Memory.c` (`Allocate_Memory`), `Cpu.c` |
+| `osMemSize` lo escribe el propio emulador en la primera DMA del cartucho: `*(DWORD *)&N64MEM[0x318] = RdramSize` (0x3F0 con CIC 6105). | `Dma.c` (`FirstDMA`) |
+| Sin PIF ROM, copia la ROM 0x40–0xFFF a la SP DMEM y empieza en `0xA4000040`; reconoce el CIC por la suma de esas palabras (6102 = `0xD057C85244`). | `Registers.c` (`InitalizeR4300iRegisters`), `Pif.c` (`GetCicChipID`) |
+| Con el método de código automodificable *Protected Memory*, cada página de RDRAM con código compilado pasa a `PAGE_READONLY`: `VirtualQueryEx` la ve como varias regiones y la primera suele ser de solo lectura. | `Recompiler CPU.c` (`VirtualProtect(N64MEM + Addr, 4, PAGE_READONLY, …)`), `Main.h` (`ModCode_ProtectedMemory`) |
+| `Project64.rdb` de la 1.6 usa ese método en 129 juegos (SM64 usa *Cache*). | `Project64.rdb` del paquete 1.6 |
+
+### Comprobación con Project64 1.6 real (CI)
+
+Cada build de la CI descarga Project64 1.6 (item `project-64-1.6` de archive.org, SHA-256 comprobado; su `Project64.exe` es idéntico byte a byte al del paquete de wermi, `8D7D373D…`). Después la arranca con **una ROM de prueba propia** (`Sm64TestRom`: unas 30 instrucciones MIPS escritas por TUSA64, sin código de Nintendo), que hace lo mismo que un juego en lo que importa a AutoStop:
+- la DMA de arranque, con la que Project64 escribe `osMemSize`;
+- la firma de versión;
+- el nivel, las estrellas y la acción de Mario, guardados con `sh`/`sw` en las direcciones de SM64 de cada versión.
+
+El arnés (`tools/Pj64AutoStopCheck`) ejecuta el motor real de AutoStop con el LiveSplit real en cuatro escenarios (US/JP/Shindou/PAL; 4 y 8 MB; *Cache*, *Check Memory Advance* y *Protected Memory*):
+- con 15 estrellas en una run de 16 Star, AutoStop **no** debe parar;
+- con 16, debe parar LiveSplit **una sola vez**.
+
+Esto demuestra que TUSA64 lee bien la memoria de Project64 1.6. No sustituye a una partida real: las direcciones de SM64 se verifican con sus fuentes (tabla de arriba).
 
 Si el emulador se cierra o la región deja de ser válida, el motor se desconecta y vuelve a buscar; nunca lo interpreta como fin de la run.
 
