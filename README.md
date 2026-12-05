@@ -37,11 +37,21 @@ Eliges juego, categoría y mando. TUSA64 genera un plan, **te enseña cada cambi
     <td width="33%"><img src="docs/images/screenshots/04-configurar-plan.png" alt="Revisar el plan"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>2 · Categoría</b> y versión del juego</sub></td>
-    <td align="center"><sub><b>3 · Mando y rutas</b> (ROM solo lectura)</sub></td>
+    <td align="center"><sub><b>2 · Categoría, ROM y región</b> (detectada por el CRC), ruta y splits automáticos</sub></td>
+    <td align="center"><sub><b>3 · Mando y rutas</b></sub></td>
     <td align="center"><sub><b>4 · Revisar, aplicar y verificar</b></sub></td>
   </tr>
 </table>
+
+## 🎨 Layouts de LiveSplit generados
+
+El **diseñador de layouts** (página LiveSplit) crea layouts con fondos de color, buen contraste y **una fila por split**, sin huecos vacíos. Los colores pueden ser automáticos, partir de uno que elijas o salir de una imagen (tu overlay o fondo de stream). Se calcula en tu PC: prueba miles de combinaciones de colores y fuentes, puntúa la legibilidad y afina las mejores.
+
+<img src="docs/images/screenshots/07b-disenador-layouts.png" alt="Diseñador de layouts">
+
+<img src="docs/images/screenshots/layouts-livesplit.png" alt="Layouts generados dibujados por LiveSplit">
+
+<sub>Arriba, el diseñador. Abajo, cuatro layouts generados, cargados y dibujados por <b>LiveSplit 1.8.37 real</b> en CI (con una run en marcha). A la derecha, el layout por defecto de LiveSplit con los mismos splits, para comparar los huecos vacíos.</sub>
 
 ## 🖥️ La aplicación
 
