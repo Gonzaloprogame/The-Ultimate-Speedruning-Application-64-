@@ -3,7 +3,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 using Tusa64.AutoStop.Engine;
+using Tusa64.Core.Backup;
 using Tusa64.Core.Logging;
+using Tusa64.Core.Platform;
 using Tusa64.Games.SuperMario64;
 using Tusa64.LiveSplit;
 using Tusa64.Memory.N64;
@@ -61,9 +63,64 @@ foreach (var s in scenarios)
     }
     finally { KillProject64(); }
 }
+// The in-app "Probar AutoStop con mi Project64" (AutoStopSelfTest), exactly as the app runs it, and proof that it
+// leaves Project64's registry and files as they were.
+Console.WriteLine("\n=== In-app self-test ===");
+report.AppendLine("\n## «Probar AutoStop con mi Project64» (prueba de la app)\n");
+try { report.AppendLine(await RunSelfTest()); }
+catch (Exception ex)
+{
+    failures++;
+    Console.WriteLine($"FAILED: {ex.Message}");
+    Screenshot(Path.Combine(outDir, "failed-selftest.png"));
+    report.AppendLine($"❌ {ex.Message}");
+}
+finally { KillProject64(); }
+
 File.WriteAllText(Path.Combine(outDir, "pj64-autostop.md"), report.ToString());
 Console.WriteLine("\n" + report);
 return failures == 0 ? 0 : 1;
+
+async Task<string> RunSelfTest()
+{
+    var registry = new WindowsUserRegistry();
+    // Something to restore: a value the test changes (pause on focus loss) and one PJ64 rewrites (recent ROMs).
+    registry.Set(Project64v16.SubKey, "Pause emulation when window is not active", RegValue.Dword(1));
+    registry.Set(Project64v16.SubKey, "Start Emulation when rom is opened", RegValue.Dword(1));
+    var before = AutoStopSelfTest.RegistryTrees.Select(t => RegistryTreeSnapshot.Capture(registry, t)).ToList();
+    var hashes = Directory.EnumerateFiles(pj64Dir, "*", SearchOption.AllDirectories)
+        .ToDictionary(f => f, f => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f))));
+
+    var backups = new BackupService(Path.Combine(outDir, "selftest-backups"), hub, registry);
+    var test = new AutoStopSelfTest(backups, registry, Path.Combine(outDir, "selftest-work"), hub);
+    var install = Project64Installation.FromDirectory(pj64Dir) ?? throw new InvalidOperationException("No Project64");
+    var result = await test.RunAsync(install, progress: new Progress<SelfTestStep>(st => Console.WriteLine($"  [{st.Status}] {st.Title}: {st.Detail}")));
+    var sb = new StringBuilder();
+    foreach (var st in result.Steps)
+        sb.AppendLine($"- {(st.Status switch { SelfTestStepStatus.Ok => "✅", SelfTestStepStatus.Failed => "❌", SelfTestStepStatus.Warning => "⚠️", _ => "•" })} **{st.Title}**: {st.Detail}");
+    if (!result.Passed) throw new InvalidOperationException(result.Summary + "\n" + sb);
+
+    // Everything back as it was: registry trees, every file, no backup or ROM left behind.
+    var problems = new List<string>();
+    foreach (var snap in before)
+    {
+        var now = RegistryTreeSnapshot.Capture(registry, snap.Root);
+        var a = snap.Keys.SelectMany(k => k.Values.Select(v => $"{k.SubKey}\\{v.Name}={v.Value}")).OrderBy(x => x).ToList();
+        var b = now.Keys.SelectMany(k => k.Values.Select(v => $"{k.SubKey}\\{v.Name}={v.Value}")).OrderBy(x => x).ToList();
+        if (!a.SequenceEqual(b) || snap.Keys.Count != now.Keys.Count)
+            problems.Add($"HKCU\\{snap.Root} differs: -{string.Join(", ", a.Except(b))} +{string.Join(", ", b.Except(a))}");
+    }
+    var after = Directory.EnumerateFiles(pj64Dir, "*", SearchOption.AllDirectories).ToList();
+    foreach (var f in after.Except(hashes.Keys)) problems.Add($"new file {f}");
+    foreach (var (f, h) in hashes)
+        if (!File.Exists(f)) problems.Add($"missing {f}");
+        else if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f))) != h) problems.Add($"changed {f}");
+    if (backups.List().Count != 0) problems.Add("backup left behind");
+    if (Directory.Exists(Path.Combine(outDir, "selftest-work")) && Directory.EnumerateFiles(Path.Combine(outDir, "selftest-work")).Any()) problems.Add("test ROM left behind");
+    if (problems.Count > 0) throw new InvalidOperationException("Not restored: " + string.Join("; ", problems));
+    sb.AppendLine($"- ✅ **Comprobado por CI**: registro (HKCU\\{string.Join(", HKCU\\", AutoStopSelfTest.RegistryTrees)}) y los {hashes.Count} archivos de la carpeta de Project64 idénticos a antes (SHA-256); sin copias ni ROM sobrantes.");
+    return sb.ToString();
+}
 
 async Task<string> RunScenario(Scenario s)
 {
@@ -108,9 +165,10 @@ async Task<string> RunScenario(Scenario s)
     uint seq = 0;
     async Task Command(short level, short stars, uint action)
     {
+        // Action first: the ROM may copy a half-written block, and "new stars + old Grand Star action" must never appear.
+        writer.Write(Sm64TestRom.ActionOffset, action);
         writer.Write(Sm64TestRom.LevelOffset, (ushort)level);
         writer.Write(Sm64TestRom.StarsOffset, (ushort)stars);
-        writer.Write(Sm64TestRom.ActionOffset, action);
         writer.Write(Sm64TestRom.SequenceOffset, ++seq);
         var until = DateTime.UtcNow.AddSeconds(10);
         while (writer.Read(Sm64TestRom.AckOffset) != seq)

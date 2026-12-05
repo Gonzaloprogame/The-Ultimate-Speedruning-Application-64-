@@ -92,6 +92,20 @@ El arnés (`tools/Pj64AutoStopCheck`) ejecuta el motor real de AutoStop con el L
 
 Esto demuestra que TUSA64 lee bien la memoria de Project64 1.6. No sustituye a una partida real: las direcciones de SM64 se verifican con sus fuentes (tabla de arriba).
 
+### «Probar AutoStop con mi Project64» (en la app)
+
+La misma ROM tiene un modo con guion (`Sm64TestRomMode.Scripted`) que no necesita a nadie escribiendo en la RAM: recorre sola los 5 pasos (castillo → Bowser in the Sky con 15 → Grand Star con 15 → 16 → Grand Star con 16, en bucle). Las esperas se miden con el registro `Count` del COP0 (`mfc0 $t, $9`; 46 875 000 ciclos por segundo, la mitad del reloj de la CPU). La ROM publica el número de paso en su bloque (`0x80001018`) y las vueltas completas en `0x8000101C`.
+- **Orden de escritura**: primero el número de paso, después la acción de Mario y, por último, el nivel y las estrellas. Así la memoria nunca muestra «estrellas nuevas + Grand Star anterior», que sería un final de 16 Star falso (lo encontró la prueba unitaria con el intérprete MIPS mínimo).
+- **Tiempo**: el detector necesita 2 lecturas seguidas (16 ms cada una) para parar, y cada paso dura al menos 1,5 s.
+
+El servicio `AutoStopSelfTest`:
+1. guarda una copia de seguridad normal de TUSA64 con los árboles del registro `HKCU\Software\N64 Emulation` (Project64 1.x guarda ahí sus ajustes, la lista de ROM recientes, las columnas del navegador y los trucos) y `HKCU\Software\JaboSoft` (los plugins de Jabo escriben en `Software\JaboSoft\Project64 DLL\%s`; cadenas comprobadas en los DLL de la 1.6), más los archivos de configuración;
+2. lanza Project64 con la ROM (sin entrada en el RDB: Project64 usa sus valores por defecto con una ROM desconocida);
+3. espera a ver el paso 1 con el motor ya conectado, rearma el motor en ese momento y juzga una vuelta completa;
+4. mata ese Project64 (así no guarda nada al salir) y restaura: los valores cambiados vuelven con su tipo y datos exactos, y se borran los valores, claves y archivos nuevos.
+
+La CI ejecuta este mismo servicio contra Project64 1.6 real. Después compara el registro y el SHA-256 de todos los archivos de la carpeta de Project64 con su estado anterior.
+
 Si el emulador se cierra o la región deja de ser válida, el motor se desconecta y vuelve a buscar; nunca lo interpreta como fin de la run.
 
 ## Mandos

@@ -4,6 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using Tusa64.AutoStop.Engine;
 using Tusa64.AutoStop.Simulation;
 using Tusa64.Core.Logging;
+using Tusa64.LiveSplit;
+using Tusa64.Project64;
+using Tusa64.Services;
 
 namespace Tusa64.App.ViewModels;
 
@@ -13,6 +16,8 @@ public sealed record ScenarioItem(string Name, string Description, string File, 
 }
 
 public sealed record EngineEvent(DateTime Time, string Status, string Detail);
+
+public sealed record SelfTestStepItem(string Icon, string Title, string Detail);
 
 public sealed partial class AutoStopViewModel : PageViewModel
 {
@@ -41,11 +46,17 @@ public sealed partial class AutoStopViewModel : PageViewModel
     [ObservableProperty] private ScenarioItem? selectedScenario;
     [ObservableProperty] private string simulationResult = "";
     [ObservableProperty] private bool busy;
+    [ObservableProperty] private bool selfTestBusy;
+    [ObservableProperty] private string selfTestResult = "";
+    [ObservableProperty] private string selfTestTarget = "";
+    public ObservableCollection<SelfTestStepItem> SelfTestSteps { get; } = new();
 
     public override void OnShown()
     {
         LoadProfileSettings();
         LoadScenarios();
+        var pj = FindProject64();
+        SelfTestTarget = pj is null ? "Project64: sin elegir (página Project64)." : $"Project64 {pj.DisplayVersion} en {pj.Directory}";
         Running = State.Session.Engine is not null;
         if (State.Session.Engine is { } e) OnSnapshot(e.Snapshot);
     }
@@ -120,6 +131,63 @@ public sealed partial class AutoStopViewModel : PageViewModel
 
     [RelayCommand]
     private void Rearm() => State.Session.Engine?.Rearm("manual (usuario)");
+
+    private Project64Install? FindProject64()
+    {
+        var dir = State.ActiveProfile?.Project64.InstallDirectory;
+        return Project64Installation.FromDirectory(string.IsNullOrEmpty(dir) ? State.Host.Settings.Project64Directory : dir);
+    }
+
+    /// <summary>"Probar con mi Project64": TUSA64's test ROM in the user's Project64; see <see cref="AutoStopSelfTest"/>.</summary>
+    [RelayCommand]
+    private async Task RunSelfTestAsync()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var pj = FindProject64();
+        if (State.Session.Engine is not null)
+        {
+            State.Notify("Detén la vigilancia de AutoStop antes de la prueba.", NotifyLevel.Warning);
+            return;
+        }
+        if (AutoStopSelfTest.CannotRunReason(pj, Project64Installation.IsRunning()) is { } reason)
+        {
+            State.Notify(reason, NotifyLevel.Warning);
+            return;
+        }
+        if (LiveSplitInstallation.IsRunning())
+        {
+            // Its SM64 auto splitter, if any, would also read the test ROM and could start or split a run.
+            State.Notify("Cierra LiveSplit durante la prueba: un autosplitter de SM64 también leería la ROM de prueba.", NotifyLevel.Warning);
+            return;
+        }
+
+        SelfTestBusy = true;
+        SelfTestSteps.Clear();
+        SelfTestResult = "Probando… (unos 30 s; no cierres la ventana de Project64)";
+        var options = new AutoStopOptions
+        {
+            PollInterval = TimeSpan.FromMilliseconds(Math.Clamp(PollIntervalMs, 5, 200)),
+            ConfirmSamples = Math.Clamp(ConfirmSamples, 1, 30),
+        };
+        var test = new AutoStopSelfTest(State.Host.Backups, State.Host.Registry,
+            Path.Combine(State.Host.Paths.Root, "selftest"), State.Log);
+        var progress = new Progress<SelfTestStep>(s => SelfTestSteps.Add(new SelfTestStepItem(Icon(s.Status), s.Title, s.Detail)));
+        await State.RunSafeAsync("Prueba de AutoStop", async () =>
+        {
+            var result = await Task.Run(() => test.RunAsync(pj!, options, progress));
+            SelfTestResult = (result.Passed ? "✔ " : "✖ ") + result.Summary;
+            State.Notify(result.Summary, result.Passed ? NotifyLevel.Success : NotifyLevel.Warning);
+        });
+        SelfTestBusy = false;
+
+        static string Icon(SelfTestStepStatus s) => s switch
+        {
+            SelfTestStepStatus.Ok => "✔",
+            SelfTestStepStatus.Failed => "✖",
+            SelfTestStepStatus.Warning => "⚠",
+            _ => "•",
+        };
+    }
 
     private void LoadScenarios()
     {

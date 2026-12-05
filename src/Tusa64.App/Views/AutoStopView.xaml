@@ -60,7 +60,35 @@
                     </Border>
                 </StackPanel>
 
-                <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel Grid.Column="2">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Probar con mi Project64"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Text="Comprueba en tu PC que AutoStop lee bien la memoria de tu Project64. Abre tu Project64 con una ROM de prueba hecha por TUSA64 (no es tu ROM ni contiene código de Nintendo) que simula coger la Grand Star primero con 15 estrellas y luego con 16: AutoStop no debe pararse con 15 y debe pararse una vez con 16. No usa LiveSplit."/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Text="Antes se guarda una copia de los ajustes de Project64 (registro y archivos de configuración); al terminar se cierra ese Project64 y todo vuelve a como estaba. Cierra Project64 y LiveSplit antes de empezar."/>
+                        <TextBlock Text="{Binding SelfTestTarget}" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <Button Content="Probar AutoStop con mi Project64" Style="{StaticResource Primary}" HorizontalAlignment="Left"
+                                Command="{Binding RunSelfTestCommand}"/>
+                        <ProgressBar IsIndeterminate="True" Visibility="{Binding SelfTestBusy, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding SelfTestResult}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <ItemsControl ItemsSource="{Binding SelfTestSteps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,2">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Width="22" FontWeight="SemiBold"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="Simulación"/>
                         <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
@@ -84,6 +112,7 @@
                         </Border>
                     </StackPanel>
                 </Border>
+                </StackPanel>
             </Grid>
         </StackPanel>
     </ScrollViewer>

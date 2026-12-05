@@ -199,7 +199,7 @@ public static class Project64v16
     }
 
     public static string CurrentDll(IUserRegistry reg, Pj64v16PluginSlot slot) =>
-        reg.Get(DllSubKey, DllValueName(slot)) is { Kind: RegValueKind.String, Text: { Length: > 0 } t } ? t : DefaultDll(slot);
+        reg.Get(DllSubKey, DllValueName(slot)) is { Kind: RegValueKind.String or RegValueKind.ExpandString, Text: { Length: > 0 } t } ? t : DefaultDll(slot);
 
     /// <summary>
     /// PJ64 Fixups (guide's RSP choice) is installed by replacing Plugin\RSP.dll and adding RSP.dat; stock 1.6 ships no

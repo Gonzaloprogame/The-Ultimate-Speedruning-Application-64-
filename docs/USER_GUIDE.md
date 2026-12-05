@@ -48,12 +48,27 @@ Con Project64 1.6, *Configurar todo* lo deja exactamente como la [guía oficial 
 * **Aplicar a Project64**: escribe en `Project64.cfg` (solo Project64 3.0.x, con Project64 cerrado) y lo relee para verificar. **Cambiar de mando sin abrir Project64**: elige el otro dispositivo → *Generar desde plantilla* → *Aplicar a Project64*.
 * Con Project64 1.6 *Configurar todo* elige el plugin de mando que dice la guía oficial (Octomino's SDL Input para Xbox/DualShock/DualSense/Switch Pro, Luna's DirectInput8 o LINK's DirectInput7 para teclado, N-Rage 1.83 para otros mandos) si está en la carpeta `Plugin`. Los botones se asignan en ese plugin (o, con Jabo's DirectInput7, exportando el perfil a `.jsf`).
 
-## 5. AutoStop: modo simulación
+## 5. AutoStop: prueba con tu Project64 y modo simulación
 
 Antes de tu primera run real:
 1. En **AutoStop**, ejecuta *Ejecutar todas* en Simulación: deben salir todas en verde.
-2. Marca **Modo simulación** e *Iniciar vigilancia*, juega hasta el final: verás "Run terminada" en los eventos pero LiveSplit no recibirá nada.
-3. Si todo es correcto, desmarca el modo simulación.
+2. Cierra Project64 y LiveSplit y pulsa **Probar AutoStop con mi Project64** (ver abajo). Debe acabar en ✔.
+3. Marca **Modo simulación** e *Iniciar vigilancia*, juega hasta el final: verás "Run terminada" en los eventos pero LiveSplit no recibirá nada.
+4. Si todo es correcto, desmarca el modo simulación.
+
+### Probar AutoStop con mi Project64
+
+Comprueba en tu PC, en unos 30 segundos, que AutoStop lee bien la memoria de **tu** Project64 (tu versión, tus plugins, tus ajustes). No necesitas tu ROM de SM64:
+
+1. TUSA64 guarda una copia de los ajustes de Project64: todo lo que guarda en el registro (`HKCU\Software\N64 Emulation` y los ajustes de los plugins de Jabo) y sus archivos de configuración (`Project64.rdb`, `.rdx`, `.rdn`, `.cht`, `.cache`, la carpeta `Config` y los `.ini`/`.cfg` de `Plugin`).
+2. Abre tu Project64 con una **ROM de prueba hecha por TUSA64**: no contiene código de Nintendo; solo escribe en la RAM los mismos valores que SM64 (nivel, estrellas y acción de Mario). Recorre sola este guion: castillo → Bowser in the Sky con 15 estrellas → Grand Star con 15 → 16 estrellas → Grand Star con 16. En la 1.6, durante la prueba se marcan *Start Emulation when rom is opened* y se desmarca *Pause emulation when window is not active*.
+3. Ejecuta el AutoStop real (mismo detector, mismas lecturas por segundo y confirmaciones que tu perfil) con un cronómetro de mentira. **No usa LiveSplit**, así que no toca tus splits, tu PB ni tus intentos.
+4. Resultado correcto: con 15 estrellas **no** se detiene y con 16 se detiene **una vez**.
+5. Cierra ese Project64, devuelve el registro y los archivos a como estaban (borra lo que la prueba haya creado) y elimina la ROM de prueba.
+
+Si TUSA64 se cerrara a mitad de la prueba, la copia «Antes de la prueba de AutoStop» queda en *Perfiles y registros → Copias de seguridad*: restáurala desde allí.
+
+La prueba usa la versión NTSC-U y la categoría 16 Star; vale para comprobar que TUSA64 encuentra y lee la RAM de tu emulador. No sustituye a probar una run real con el modo simulación.
 
 Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en el perfil (la firma en RAM no coincide): AutoStop no actuará.
 
@@ -110,6 +125,8 @@ AutoStop funciona con las cuatro versiones de SM64: NTSC-U, NTSC-J, Shindou y PA
 | Quiero mis controles en Project64 1.6 | *Controles → Exportar .jsf (PJ64 1.6)…* y en Project64 1.6: *Options ▸ Configure Controller Plugin… ▸ Load Profile*. Admite teclado, botones, ejes X/Y/Z/Rx/Ry/Rz y la cruceta POV 0. Elige tu mando en *Game Device* y ajusta ahí la zona muerta y el *Range* (no van en el .jsf). Comprueba que las etiquetas que muestra la ventana (p. ej. "Rz -", "Pov0 Up") son las esperadas. |
 | Project64 1.6 dice "Attempt to open file failed." al pulsar *Jugar* | Corregido en 0.1.1: Project64 1.6 no admite la ruta de la ROM entre comillas y TUSA64 se la pasaba así cuando la ruta tenía espacios. Si sigue pasando, comprueba que la ROM existe y que su ruta no tiene caracteres especiales (Project64 1.6 es una aplicación antigua sin soporte Unicode). |
 | La página *Project64* muestra la versión "?" con Project64 1.6 y *Configurar todo* no aplica los ajustes de la guía | Corregido en 0.4.1: el `Project64.exe` 1.6 no trae número de versión y TUSA64 no lo reconocía. Ahora lo identifica por su SHA-256 (el del paquete de wermi). Vuelve a ejecutar *Configurar todo*. Si tu `Project64.exe` es otro, TUSA64 no aplica ajustes de la 1.6 a ciegas. |
+| *Probar AutoStop con mi Project64* acaba en "En 60 s no apareció la RAM de la ROM de prueba" | Mira la ventana de Project64: si muestra un aviso (por ejemplo, la elección de idioma la primera vez), respóndelo y repite la prueba. Comprueba que *Start Emulation when rom is opened* está marcado. |
+| La prueba dice "La ROM de prueba se quedó en el paso N" | La emulación se pausó (por ejemplo, con *Pause emulation when window is not active* en Project64 2.x/3.x). Deja la ventana de Project64 delante durante la prueba. |
 | LiveSplit "Abierto, sin servidor" | Actualiza LiveSplit a 1.8.29 o superior. |
 | "Esperando emulador" con el juego abierto | Comprueba que el proceso se llame `Project64`/`Project64d` (ajustable en `settings.json` → `emulatorProcessNames`) y que TUSA64 y Project64 se ejecutan con el mismo nivel de permisos. |
 | Mando "no conectado" | Pulsa ↻ en Controles. Si cambiaste de puerto USB, el GUID de DirectInput cambia: vuelve a *Aplicar a Project64*. |

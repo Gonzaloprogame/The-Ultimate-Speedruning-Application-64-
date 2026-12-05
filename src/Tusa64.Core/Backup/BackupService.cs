@@ -17,6 +17,8 @@ public sealed record BackupSet
     public DateTimeOffset CreatedAt { get; init; }
     public List<BackupEntry> Entries { get; init; } = new();
     public List<RegistryBackupEntry> Registry { get; init; } = new();
+    /// <summary>Whole registry trees (every value and sub key), restored exactly: see <see cref="RegistryTreeSnapshot"/>.</summary>
+    public List<RegistryTreeSnapshot> RegistryTrees { get; init; } = new();
     public string Directory { get; init; } = "";
 }
 
@@ -42,7 +44,11 @@ public sealed class BackupService
     public BackupSet Create(string label, IEnumerable<string> files) => Create(label, files, Array.Empty<(string, string)>());
 
     /// <summary>Snapshot files and HKCU registry values (sub key, value name) before modifying them.</summary>
-    public BackupSet Create(string label, IEnumerable<string> files, IEnumerable<(string SubKey, string Name)> registryValues)
+    public BackupSet Create(string label, IEnumerable<string> files, IEnumerable<(string SubKey, string Name)> registryValues) =>
+        Create(label, files, registryValues, Array.Empty<string>());
+
+    /// <summary>Also snapshot whole HKCU trees (e.g. everything Project64 keeps in the registry).</summary>
+    public BackupSet Create(string label, IEnumerable<string> files, IEnumerable<(string SubKey, string Name)> registryValues, IEnumerable<string> registryTrees)
     {
         var id = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + "-" + Sanitize(label);
         var dir = Path.Combine(_root, id);
@@ -67,8 +73,14 @@ public sealed class BackupService
             if (_registry is null) throw new InvalidOperationException("No registry access configured for backups");
             set.Registry.Add(new RegistryBackupEntry(subKey, name, _registry.Get(subKey, name)));
         }
+        foreach (var root in registryTrees.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (_registry is null) throw new InvalidOperationException("No registry access configured for backups");
+            set.RegistryTrees.Add(RegistryTreeSnapshot.Capture(_registry, root));
+        }
         JsonDefaults.Save(Path.Combine(dir, "manifest.json"), set);
-        _log.Info($"Backup '{label}' created with {set.Entries.Count} file(s) and {set.Registry.Count} registry value(s) at {dir}");
+        _log.Info($"Backup '{label}' created with {set.Entries.Count} file(s), {set.Registry.Count} registry value(s) and " +
+                  $"{set.RegistryTrees.Count} registry tree(s) ({set.RegistryTrees.Sum(t => t.ValueCount)} values) at {dir}");
         return set;
     }
 
@@ -90,7 +102,10 @@ public sealed class BackupService
     }
 
     /// <summary>Restore every file (and registry value) of a backup set. Files/values that did not exist at backup time are deleted.</summary>
-    public void Restore(BackupSet set)
+    public void Restore(BackupSet set) => RestoreWithReport(set);
+
+    /// <summary>Like <see cref="Restore"/>; also says what the registry trees needed.</summary>
+    public IReadOnlyList<RegistryRestoreReport> RestoreWithReport(BackupSet set)
     {
         foreach (var e in set.Entries)
         {
@@ -116,7 +131,28 @@ public sealed class BackupService
                 else _registry.Set(r.SubKey, r.Name, r.Value);
             }
         }
+        var reports = new List<RegistryRestoreReport>();
+        if (set.RegistryTrees.Count > 0)
+        {
+            if (_registry is null) throw new InvalidOperationException("No registry access configured; cannot restore registry trees");
+            foreach (var t in set.RegistryTrees)
+            {
+                var r = t.Restore(_registry);
+                reports.Add(r);
+                _log.Info($"Registry HKCU\\{t.Root}: {r}");
+            }
+        }
         _log.Info($"Backup '{set.Label}' ({set.Id}) restored");
+        return reports;
+    }
+
+    /// <summary>Remove a backup set that is no longer needed (only inside the backup folder).</summary>
+    public void Delete(BackupSet set)
+    {
+        var dir = Path.GetFullPath(set.Directory);
+        var root = Path.GetFullPath(_root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!dir.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException($"{dir} is not a TUSA64 backup");
+        if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, recursive: true);
     }
 
     private static string Sanitize(string s)

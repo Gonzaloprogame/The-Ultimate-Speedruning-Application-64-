@@ -77,7 +77,7 @@ Un botón crea el layout, lo asigna al perfil y pone los iconos en tus splits (c
     <td width="50%"><img src="docs/images/screenshots/08-controles.png" alt="Controles"></td>
   </tr>
   <tr>
-    <td><b>AutoStop</b> — vigilancia en vivo, modo simulación y simulador de escenarios contra el detector real (finales válidos, casi-finales, versión equivocada, emulador cerrado…).</td>
+    <td><b>AutoStop</b> — vigilancia en vivo, modo simulación, <i>Probar AutoStop con mi Project64</i> y simulador de escenarios contra el detector real (finales válidos, casi-finales, versión equivocada, emulador cerrado…).</td>
     <td><b>Controles</b> — plantillas N64, <i>pulsa para asignar</i>, rango y zona muerta, prueba en tiempo real con la misma matemática que el plugin de Project64.</td>
   </tr>
   <tr>
@@ -119,8 +119,9 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 
 1. Abre **Configurar todo**, elige *Super Mario 64*, tu categoría y tu mando.
 2. Revisa el plan y pulsa *Aplicar*: todo lo que se modifica queda en una copia de seguridad.
-3. En **AutoStop**, pulsa *Ejecutar todas* en el simulador y prueba una run con **Modo simulación** activado.
-4. Cuando veas "Run terminada" en los eventos en el momento correcto, desactiva la simulación y a correr.
+3. En **AutoStop**, pulsa *Ejecutar todas* en el simulador y luego **Probar AutoStop con mi Project64**: abre tu Project64 con una ROM de prueba de TUSA64 (sin código de Nintendo), comprueba que AutoStop no para con 15 estrellas y para con 16, y deja los ajustes de Project64 como estaban.
+4. Prueba una run con **Modo simulación** activado.
+5. Cuando veas "Run terminada" en los eventos en el momento correcto, desactiva la simulación y a correr.
 
 ## 🛡️ Garantías de seguridad
 
@@ -146,7 +147,7 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 ## ⚠️ Limitaciones conocidas
 
 * **SM64 Shindou y PAL**: sus direcciones están verificadas con varias fuentes y con simulaciones, pero aún no se han probado en una partida real con esas ROMs. Usa el modo simulación y confirma el primer final.
-* **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador. Cada build de la CI lo prueba con **Project64 1.6 real** y LiveSplit real, usando una ROM de prueba propia (sin código de Nintendo), en las cuatro versiones de SM64. Aun así, usa el **modo simulación** la primera vez.
+* **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador. Cada build de la CI lo prueba con **Project64 1.6 real** y LiveSplit real, usando una ROM de prueba propia (sin código de Nintendo), en las cuatro versiones de SM64. En tu PC, *Probar AutoStop con mi Project64* hace la misma comprobación con tu Project64. Aun así, usa el **modo simulación** la primera vez.
 * **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen sus parámetros reales (rango, zona muerta, rango N64).
 * **Layouts generados**: usan los componentes estándar de LiveSplit (título, splits, timer y filas de información). Para componentes de terceros, importa tu propio layout.
 * **Autosplitter de SM64**: los splits *Basement* (70/120 Star) y *Upstairs* (120 Star) son manuales, porque el script no tiene un aviso fiable para ellos.

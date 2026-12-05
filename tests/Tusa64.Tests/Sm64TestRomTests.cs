@@ -85,6 +85,43 @@ public class Sm64TestRomTests
         Assert.True(cpu.Rdram.ReadU32(Sm64TestRom.CommandBlock + Sm64TestRom.HeartbeatOffset) > heartbeat);
     }
 
+    [Theory]
+    [MemberData(nameof(Versions))]
+    public void ScriptedRomPlaysTheGrandStarCycleOnItsOwn(string id)
+    {
+        var a = Version(id);
+        // 1 "second" = 500 Count ticks; the mini CPU adds one tick per instruction.
+        var cpu = new MiniN64(Sm64TestRom.Build(a, Sm64TestRomMode.Scripted, countPerSecond: 500), rdramSize: 0x400000);
+        var detector = new GrandStarDetector(a, Sm64TestRom.ScriptMinStars);
+        var states = new List<DetectorState>();
+        uint lastStep = 0, cycleOfFirstFinish = uint.MaxValue;
+        for (int i = 0; i < 4000; i++)
+        {
+            cpu.Run(10);
+            var step = cpu.Rdram.ReadU32(Sm64TestRom.CommandBlock + Sm64TestRom.ScriptStepOffset);
+            if (step == 0) continue;
+            Assert.True(step == lastStep || step == lastStep + 1 || (lastStep == 5 && step == 1), $"step {lastStep} -> {step}");
+            lastStep = step;
+            var state = detector.Poll(cpu.Rdram).State;
+            if (state == DetectorState.Finished)
+            {
+                // Only the 16 Star grab finishes, never the 15 Star one (step 3). Step 1 can show step 5's values for a
+                // few instructions: the number is published before the values.
+                Assert.True(step is 5 or 1, $"Finished during step {step}");
+                cycleOfFirstFinish = Math.Min(cycleOfFirstFinish, cpu.Rdram.ReadU32(Sm64TestRom.CommandBlock + Sm64TestRom.ScriptCycleOffset));
+            }
+            if (states.Count == 0 || states[^1] != state) states.Add(state);
+        }
+        Assert.Equal(0x400000u, cpu.Rdram.ReadU32(0x80000318));
+        Assert.True(cpu.Rdram.ReadU32(Sm64TestRom.CommandBlock + Sm64TestRom.ScriptCycleOffset) >= 2);
+        Assert.Equal(0u, cycleOfFirstFinish);
+        Assert.Equal(new[]
+        {
+            DetectorState.Waiting, DetectorState.Armed, DetectorState.Waiting, DetectorState.Armed, DetectorState.Finished,
+        }, states.Take(5));
+        Assert.Equal(Sm64Addresses.LevelBowser3, ((IRdram)cpu.Rdram).ReadS16(a.CurrLevelNum));
+    }
+
     /// <summary>
     /// Just enough of an N64 to run the test ROM the way Project64 1.x boots it without a PIF ROM: ROM 0x40–0xFFF in
     /// SP DMEM, PC = 0xA4000040, PI DMA from the cartridge, osMemSize written on the first DMA (Dma.c, FirstDMA).
@@ -95,7 +132,7 @@ public class Sm64TestRomTests
         private readonly byte[] _rom;
         private readonly byte[] _dmem = new byte[0x1000];
         private readonly long[] _gpr = new long[32];
-        private uint _pc = 0xA4000040, _piDram, _piCart;
+        private uint _pc = 0xA4000040, _piDram, _piCart, _count;
         private bool _dmaUsed;
         public BufferRdram Rdram { get; }
 
@@ -123,6 +160,7 @@ public class Sm64TestRomTests
             }
             else _pc = next;
             _gpr[0] = 0;
+            _count += 1;
         }
 
         private uint Fetch(uint pc) => Load32(pc);
@@ -135,9 +173,19 @@ public class Sm64TestRomTests
             switch (opcode)
             {
                 case 0x00:
+                {
                     if (op == 0) return null;
-                    if ((op & 0x3F) == 0x08) return (uint)_gpr[rs];
+                    int rd = (int)(op >> 11) & 31;
+                    switch (op & 0x3F)
+                    {
+                        case 0x08: return (uint)_gpr[rs];
+                        case 0x23: _gpr[rd] = (int)((uint)_gpr[rs] - (uint)_gpr[rt]); return null;   // subu
+                        case 0x2B: _gpr[rd] = (ulong)_gpr[rs] < (ulong)_gpr[rt] ? 1 : 0; return null; // sltu
+                    }
                     break;
+                }
+                case 0x05: return _gpr[rs] != _gpr[rt] ? pc + 4 + (uint)(imm << 2) : null;
+                case 0x10 when rs == 0 && ((op >> 11) & 31) == 9: _gpr[rt] = (int)_count; return null; // mfc0 Count
                 case 0x04: return _gpr[rs] == _gpr[rt] ? pc + 4 + (uint)(imm << 2) : null;
                 case 0x09: _gpr[rt] = (int)((int)_gpr[rs] + imm); return null;
                 case 0x0D: _gpr[rt] = _gpr[rs] | (ushort)op; return null;
