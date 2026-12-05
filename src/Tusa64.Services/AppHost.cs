@@ -43,6 +43,7 @@ public sealed class AppHost : IAsyncDisposable
         Sources = SourceManifest.Load(Path.Combine(paths.BundledData, "sources.json"));
         Http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         Installer = new InstallService(Http, paths.Downloads, logger);
+        Updates = new UpdateService(Http, paths.Downloads, logger);
         LiveSplit = new LiveSplitClient(logger);
         Logger = logger;
     }
@@ -63,6 +64,7 @@ public sealed class AppHost : IAsyncDisposable
     public SourceManifest Sources { get; }
     public HttpClient Http { get; }
     public InstallService Installer { get; }
+    public UpdateService Updates { get; }
     public LiveSplitClient LiveSplit { get; }
 
     public void SaveSettings(AppSettings settings)

@@ -60,11 +60,18 @@ Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en 
 * *Usar mis splits* hace que el perfil use tu `.lss` sin modificarlo. Si no eliges uno, TUSA64 genera uno nuevo con los segmentos de la categoría.
 * Importa tu layout a la biblioteca y pulsa *Usar en el perfil*.
 
-## 7. Copias de seguridad y restauración
+## 7. Actualizaciones
+
+* Abajo a la izquierda verás tu versión y **Buscar actualizaciones**. Con *Comprobar al iniciar* (activado por defecto) TUSA64 mira en las [Releases de GitHub](https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-Application-64-/releases) al abrirse y, si hay algo nuevo, muestra una barra con las novedades.
+* **Actualizar ahora**: descarga el archivo que corresponde a tu instalación (instalador, zip portátil o edición Windows 8.1), comprueba su **SHA-256** con el publicado en GitHub y, si coincide, cierra TUSA64, lo actualiza y lo vuelve a abrir. Si no coincide, el archivo se borra y no se instala nada.
+* Tus perfiles, copias de seguridad, registros y `portable.txt` no se tocan. En la versión portátil la versión anterior queda en `.tusa64-previous\` junto al exe (y se restaura sola si la copia falla).
+* *Incluir versiones de prueba*: TUSA64 se publica como pre-lanzamiento mientras esté en 0.x, así que déjalo marcado para recibirlas.
+
+## 8. Copias de seguridad y restauración
 
 **Perfiles y registros → Copias de seguridad**: cada operación que modifica archivos aparece aquí con su lista de archivos. *Restaurar* comprueba los SHA-256 y borra los archivos que TUSA64 creó. Cierra Project64 y LiveSplit antes de restaurar.
 
-## 8. Problemas frecuentes
+## 9. Problemas frecuentes
 
 | Síntoma | Solución |
 |---|---|

@@ -43,6 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(AppState state)
     {
         State = state;
+        Updates = new UpdateViewModel(state);
         Dashboard = new DashboardViewModel(state, this);
         Wizard = new WizardViewModel(state, this);
         Nav = new ObservableCollection<NavItem>
@@ -74,6 +75,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public AppState State { get; }
+    public UpdateViewModel Updates { get; }
     public DashboardViewModel Dashboard { get; }
     public WizardViewModel Wizard { get; }
     public ObservableCollection<NavItem> Nav { get; }

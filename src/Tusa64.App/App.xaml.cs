@@ -53,6 +53,8 @@ public partial class App : Application
             window.ContentRendered += (_, _) => Screenshots.Run(window, vm, state, e.Args[shotIndex + 1], lsDir);
         }
         window.Show();
+        var automated = _smoke || shotIndex >= 0;
+        if (!automated) _ = vm.Updates.CheckOnStartupAsync();
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

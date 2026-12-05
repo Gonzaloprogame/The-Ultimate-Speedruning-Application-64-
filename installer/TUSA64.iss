@@ -52,5 +52,18 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\TUSA64.exe"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\TUSA64.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; In-app updates run this setup with /SILENT /RELAUNCH: start TUSA64 again when done.
+Filename: "{app}\TUSA64.exe"; Flags: nowait; Check: RelaunchAfterUpdate
 
 ; User data (%AppData%\TUSA64: profiles, backups, logs) is intentionally NOT removed on uninstall.
+
+[Code]
+function RelaunchAfterUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/RELAUNCH') = 0 then
+      Result := True;
+end;

@@ -88,4 +88,8 @@ public sealed record AppSettings
     public List<string> EmulatorProcessNames { get; init; } = new() { "Project64", "Project64d" };
     public bool ConfirmBeforeModifying { get; init; } = true;
     public bool StartAutoStopOnLaunch { get; init; } = true;
+    /// <summary>Look for a new TUSA64 version on GitHub Releases when the app starts.</summary>
+    public bool CheckUpdatesOnStartup { get; init; } = true;
+    /// <summary>Include pre-releases (TUSA64 is published as pre-releases while in 0.x).</summary>
+    public bool IncludePreReleaseUpdates { get; init; } = true;
 }

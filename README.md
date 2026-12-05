@@ -85,6 +85,8 @@ Ve a **[Releases](https://github.com/Gonzaloprogame/The-Ultimate-Speedruning-App
 | `TUSA64-<versión>-win81-portable-x64.zip` | Edición portátil para **Windows 8.1** (compilada con .NET 6). Ver [docs/WINDOWS_8.1.md](docs/WINDOWS_8.1.md). |
 | `SHA256SUMS.txt` | Hashes para verificar las descargas (`Get-FileHash <archivo>` en PowerShell). |
 
+**Actualizaciones automáticas** (desde la 0.2.0): TUSA64 avisa cuando hay una versión nueva y la instala con un clic (*Actualizar ahora*), verificando su SHA-256 y sin tocar tus perfiles ni copias.
+
 No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable no está firmado, Windows SmartScreen puede avisar la primera vez (*Más información → Ejecutar de todas formas*).
 
 **Primer uso recomendado**

@@ -46,8 +46,16 @@
                         <TextBlock Text="Speedrunning N64" Style="{StaticResource Muted}" FontSize="11"/>
                     </StackPanel>
                 </StackPanel>
-                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="11" Margin="6,8,0,0"
-                           Text="Copias de seguridad automáticas antes de cada cambio."/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="6,8,0,0">
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Text="Copias de seguridad automáticas antes de cada cambio."/>
+                    <TextBlock Text="{Binding Updates.VersionText}" FontSize="11" Margin="0,8,0,4"/>
+                    <Button Content="Buscar actualizaciones" HorizontalAlignment="Left" Padding="10,4" Margin="0"
+                            Command="{Binding Updates.CheckCommand}"/>
+                    <CheckBox Content="Comprobar al iniciar" IsChecked="{Binding Updates.CheckOnStartup}" FontSize="11" Margin="0,6,0,0"/>
+                    <CheckBox Content="Incluir versiones de prueba" IsChecked="{Binding Updates.IncludePreReleases}" FontSize="11" Margin="0,2,0,0"/>
+                    <TextBlock Text="{Binding Updates.Status}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding Updates.Status, Converter={StaticResource NullToVis}}"/>
+                </StackPanel>
                 <ListBox ItemsSource="{Binding Nav}" SelectedItem="{Binding SelectedNav}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -82,7 +90,30 @@
                 </WrapPanel>
             </Border>
 
-            <ContentControl Grid.Row="1" Content="{Binding SelectedNav.Page}" Focusable="False"/>
+            <DockPanel Grid.Row="1">
+                <!-- Update available -->
+                <Border DockPanel.Dock="Top" Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,0,0,2"
+                        Padding="20,10" Visibility="{Binding Updates.Available, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Content="Actualizar ahora" Style="{StaticResource Primary}" Command="{Binding Updates.InstallCommand}" Margin="8,0,0,0"/>
+                            <Button Content="Ver en GitHub" Command="{Binding Updates.OpenReleasePageCommand}" Margin="8,0,0,0"/>
+                            <Button Content="Más tarde" Command="{Binding Updates.LaterCommand}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Updates.Headline}" FontWeight="SemiBold"/>
+                            <ProgressBar Value="{Binding Updates.Progress}" Maximum="100" Height="4" Margin="0,6,0,0"
+                                         Visibility="{Binding Updates.Busy, Converter={StaticResource BoolToVis}}"/>
+                            <Expander Header="Novedades" Margin="0,4,0,0" Foreground="{StaticResource TextBrush}">
+                                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                    <TextBlock Text="{Binding Updates.Notes}" TextWrapping="Wrap" Style="{StaticResource Muted}"/>
+                                </ScrollViewer>
+                            </Expander>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <ContentControl Content="{Binding SelectedNav.Page}" Focusable="False"/>
+            </DockPanel>
 
             <!-- Notification -->
             <Border Grid.Row="2" Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
