@@ -26,6 +26,8 @@ internal static class Program
     private static int Main(string[] args)
     {
         ComponentManager.BasePath = AppDomain.CurrentDomain.BaseDirectory;
+        // TimerForm loads these at startup; StandardSettingsFactory reads them.
+        ComponentManager.RaceProviderFactories = ComponentManager.LoadAllFactories<IRaceProviderFactory>();
         Directory.CreateDirectory(args[1]);
         int failures = 0;
         foreach (var file in Directory.GetFiles(args[0], "*.lsl").OrderBy(f => f))

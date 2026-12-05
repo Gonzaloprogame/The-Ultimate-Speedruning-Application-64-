@@ -17,5 +17,9 @@
       <HintPath>$(LiveSplitDir)\LiveSplit.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UpdateManager">
+      <HintPath>$(LiveSplitDir)\UpdateManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>
