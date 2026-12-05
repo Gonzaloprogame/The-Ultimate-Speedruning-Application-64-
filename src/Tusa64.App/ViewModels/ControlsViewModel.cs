@@ -363,7 +363,7 @@ public sealed partial class ControlsViewModel : PageViewModel
         {
             File.WriteAllBytes(f, result.Data);
             var extra = result.Warnings.Count > 0 ? " " + string.Join(" ", result.Warnings) : "";
-            State.Notify($"Guardado {Path.GetFileName(f)}. En Project64 1.6 abre la configuración del plugin de mando (Jabo's DirectInput7) y cárgalo con su botón Load.{extra}", NotifyLevel.Success);
+            State.Notify($"Guardado {Path.GetFileName(f)}. En Project64 1.6: Options ▸ Configure Controller Plugin… ▸ Load Profile. La zona muerta y el rango no van en el .jsf: ajústalos en esa misma ventana.{extra}", NotifyLevel.Success);
         });
     }
 
