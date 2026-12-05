@@ -11,7 +11,7 @@ No hace falta instalar .NET: el ejecutable es autocontenido.
 
 1. **Juego**: elige el juego (incluido: Super Mario 64).
 2. **Categoría, ROM y región**: elige la categoría (*0*, *1*, *16*, *70* o *120 Star*) y tu ROM.
-   * TUSA64 lee la cabecera de la ROM (nunca la modifica), **detecta la región** (NTSC-U o NTSC-J) por su CRC y la selecciona sola. Además comprueba con el MD5 que es el volcado limpio de la guía.
+   * TUSA64 lee la cabecera de la ROM (nunca la modifica), **detecta la versión** (NTSC-U, NTSC-J, Shindou o PAL) por su CRC y la selecciona sola. Además comprueba con el MD5 que es un volcado limpio.
    * Si la categoría tiene opciones de leaderboard, eliges aquí. Ejemplo: en *16 Star*, la ruta *No LBLJ* / *LBLJ*.
    * Debajo ves los splits de la categoría y cuáles parte solo el autosplitter de LiveSplit.
 3. **Mando y rutas**: elige tu mando conectado (o un perfil genérico, o teclado) y, si no se detectan solas, las carpetas de Project64 y LiveSplit.
@@ -57,12 +57,14 @@ Antes de tu primera run real:
 
 Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en el perfil (la firma en RAM no coincide): AutoStop no actuará.
 
+AutoStop funciona con las cuatro versiones de SM64: NTSC-U, NTSC-J, Shindou y PAL. En **Shindou y PAL** este paso es especialmente importante: sus direcciones están verificadas con varias fuentes, pero aún no se han probado en una partida real.
+
 ## 6. LiveSplit
 
 * TUSA64 se conecta por la *named pipe* que LiveSplit (≥ 1.8.29) abre siempre; no hace falta activar nada. El servidor TCP es opcional.
 * Con LiveSplit 1.8.37 (última release oficial) funcionan iniciar, split, deshacer, saltar, pausa, reinicio y el final automático de AutoStop. *Cambiar layout* y *Abrir splits en LiveSplit* por comando necesitan una versión posterior; con 1.8.37 usa *Abrir con el perfil*, que pasa los splits y el layout por línea de comandos.
 * **Splits según la run**: *Configurar todo* crea (o ajusta) el `.lss` de la categoría con:
-  * los datos que usa speedrun.com: región (*USA / NTSC* o *JPN / NTSC*), plataforma *Nintendo 64* con emulador, variable *Platform = EMU* y la ruta en 16 Star;
+  * los datos que usa speedrun.com: región (*USA / NTSC*, *JPN / NTSC* —también Shindou— o *EUR / PAL*), plataforma *Nintendo 64* con emulador, variable *Platform = EMU* y la ruta en 16 Star;
   * los ajustes del **autosplitter de SM64** que lista LiveSplit (el de SporyTike, para Project64 1.6).
 
   Cada ruta tiene su propio archivo (p. ej. `Super Mario 64 - 16 Star (LBLJ).lss`), así cada leaderboard guarda su PB. Si el archivo ya existe, solo se cambian esos datos: los segmentos, tiempos e historial no se tocan, y antes ves cada cambio con copia de seguridad.

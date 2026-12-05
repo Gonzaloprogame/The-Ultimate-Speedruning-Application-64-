@@ -2,7 +2,7 @@ using Tusa64.Sdk;
 
 namespace Tusa64.Games.SuperMario64;
 
-/// <summary>Built-in AutoStop module for Super Mario 64 (NTSC-U and NTSC-J).</summary>
+/// <summary>Built-in AutoStop module for Super Mario 64: NTSC-U, NTSC-J, Shindou and PAL (EU).</summary>
 public sealed class Sm64Module : IDetectorModule
 {
     public const string Id = "sm64";
@@ -18,17 +18,17 @@ public sealed class Sm64Module : IDetectorModule
 
     public string GameId => Id;
     public string GameName => "Super Mario 64";
-    public Version ModuleVersion => new(1, 0, 0);
+    public Version ModuleVersion => new(1, 1, 0);
 
     public IReadOnlyList<GameVersionSignature> Versions { get; } = Sm64Addresses.All.Select(a => new GameVersionSignature
     {
         VersionId = a.VersionId,
-        DisplayName = a.VersionId == "US" ? "Super Mario 64 (U)" : "Super Mario 64 (J)",
+        DisplayName = a.DisplayName,
         RomCrc1 = a.RomCrc1,
         RomCrc2 = a.RomCrc2,
         RamTellAddress = a.TellAddress,
         RamTellValue = a.TellValue,
-        Source = "STROOP RomVersionConfig.cs; Project64.rdb",
+        Source = "STROOP RomVersionConfig.cs; Project64.rdb; mupen64plus.ini",
     }).ToList();
 
     public IReadOnlyList<CategoryDescriptor> Categories { get; } = StarCategories.Select(c => new CategoryDescriptor
@@ -46,7 +46,7 @@ public sealed class Sm64Module : IDetectorModule
         var cat = StarCategories.FirstOrDefault(c => c.Id.Equals(categoryId, StringComparison.OrdinalIgnoreCase));
         if (cat.Id is null) throw new ArgumentException($"Unknown SM64 category '{categoryId}'");
         var addr = Sm64Addresses.All.FirstOrDefault(a => a.VersionId.Equals(versionId, StringComparison.OrdinalIgnoreCase))
-                   ?? throw new NotSupportedException($"SM64 version '{versionId}' is not supported (supported: US, JP)");
+                   ?? throw new NotSupportedException($"SM64 version '{versionId}' is not supported (supported: {string.Join(", ", Sm64Addresses.All.Select(a => a.VersionId))})");
         return new GrandStarDetector(addr, cat.Stars);
     }
 

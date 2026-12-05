@@ -132,7 +132,7 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 
 ## 🎮 Juegos y compatibilidad
 
-**Super Mario 64** (NTSC-U y NTSC-J): 0, 1, 16, 70 y 120 estrellas. Fin = tocar la Grand Star en *Bowser in the Sky* (acción `ACT_JUMBO_STAR_CUTSCENE`, nivel 34) con el mínimo de estrellas de la categoría. Direcciones y firmas verificadas en la decompilación de SM64 y en STROOP ([docs/RESEARCH.md](docs/RESEARCH.md)). Se pueden añadir juegos sin tocar el núcleo con JSON o una DLL ([docs/MODULES.md](docs/MODULES.md)).
+**Super Mario 64** (NTSC-U, NTSC-J, Shindou y PAL): 0, 1, 16, 70 y 120 estrellas. Fin = tocar la Grand Star en *Bowser in the Sky* (acción `ACT_JUMBO_STAR_CUTSCENE`, nivel 34) con el mínimo de estrellas de la categoría. Direcciones y firmas verificadas con al menos dos fuentes independientes cada una: decompilación de SM64, STROOP, el autosplitter de LiveSplit y mapas de memoria públicos ([docs/RESEARCH.md](docs/RESEARCH.md)). Se pueden añadir juegos sin tocar el núcleo con JSON o una DLL ([docs/MODULES.md](docs/MODULES.md)).
 
 | Componente | Soporte |
 |---|---|
@@ -145,7 +145,7 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 
 ## ⚠️ Limitaciones conocidas
 
-* **SM64 PAL (EU) y Shindou** no están soportadas por AutoStop: no se ha podido verificar la dirección del nivel actual en esas versiones.
+* **SM64 Shindou y PAL**: sus direcciones están verificadas con varias fuentes y con simulaciones, pero aún no se han probado en una partida real con esas ROMs. Usa el modo simulación y confirma el primer final.
 * **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador; se validó con la disposición de memoria de Project64 3.x y con simulaciones, no con todas las versiones. Usa el **modo simulación** la primera vez.
 * **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen sus parámetros reales (rango, zona muerta, rango N64).
 * **Layouts generados**: usan los componentes estándar de LiveSplit (título, splits, timer y filas de información). Para componentes de terceros, importa tu propio layout.

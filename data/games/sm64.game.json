@@ -4,11 +4,18 @@
   "name": "Super Mario 64",
   "detectorModule": "sm64",
   "regions": [
-    // romMd5: "Super Mario 64 (U/J) [!].z64" checksums from wermi's emulator guide (wermi.neocities.org/emuguide/getting_game/).
+    // romMd5 (U/J): "Super Mario 64 (U/J) [!].z64" checksums from wermi's emulator guide (wermi.neocities.org/emuguide/getting_game/).
     { "versionId": "US", "name": "NTSC-U (USA)", "romCrc1": "0x635A2BFF", "romCrc2": "0x8B022326", "romMd5": "20b854b239203baf6c961b850a4a51a2",
       "srcRegion": "USA / NTSC", "autoSplitterSettings": { "gameVerUS": true, "gameVerJP": false, "gameVerShindou": false, "gameVerEU": false } },
     { "versionId": "JP", "name": "NTSC-J (Japón)", "romCrc1": "0x4EAA3D0E", "romCrc2": "0x74757C24", "romMd5": "85d61f5525af708c9f1e84dce6dc10e9",
-      "srcRegion": "JPN / NTSC", "autoSplitterSettings": { "gameVerUS": false, "gameVerJP": true, "gameVerShindou": false, "gameVerEU": false } }
+      "srcRegion": "JPN / NTSC", "autoSplitterSettings": { "gameVerUS": false, "gameVerJP": true, "gameVerShindou": false, "gameVerEU": false } },
+    // Shindou and PAL: CRCs from Project64's Config/Project64.rdb and mupen64plus-core's data/mupen64plus.ini (both agree);
+    // romMd5 = the "[!]" (verified good dump) entries of mupen64plus.ini, whose U/J entries match wermi's checksums above.
+    // speedrun.com regions of SM64 (API v1): "USA / NTSC", "EUR / PAL", "JPN / NTSC" (Shindou is a Japanese release).
+    { "versionId": "SH", "name": "Shindou (Japón)", "romCrc1": "0xD6FBA4A8", "romCrc2": "0x6326AA2C", "romMd5": "2d727c3278aa232d94f2fb45aec4d303",
+      "srcRegion": "JPN / NTSC", "autoSplitterSettings": { "gameVerUS": false, "gameVerJP": false, "gameVerShindou": true, "gameVerEU": false } },
+    { "versionId": "EU", "name": "PAL (Europa)", "romCrc1": "0xA03CF036", "romCrc2": "0xBCC1C5D2", "romMd5": "45676429ef6b90e65b517129b700308e",
+      "srcRegion": "EUR / PAL", "autoSplitterSettings": { "gameVerUS": false, "gameVerJP": false, "gameVerShindou": false, "gameVerEU": true } }
   ],
   "categories": [
     // splitTriggers: how each split is triggered with the autosplitter settings below (same order as "splits").

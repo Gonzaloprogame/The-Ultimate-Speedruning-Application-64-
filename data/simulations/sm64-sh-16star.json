@@ -1,0 +1,11 @@
+{
+  "name": "SM64 Shindou 16 Star: detección con direcciones de Shindou",
+  "gameId": "sm64", "categoryId": "16star", "versionId": "SH",
+  "expectedFinishCommands": 1,
+  "steps": [
+    { "description": "Pelea final (SH)", "setTimer": "running", "ticks": 5,
+      "writes": [ { "address": "0x802F0000", "type": "u32", "value": "0x8F250004" }, { "address": "0x8030D528", "type": "s16", "value": 34 },
+                  { "address": "0x8031DA6A", "type": "s16", "value": 16 }, { "address": "0x8031D9CC", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Grand Star", "ticks": 10, "writes": [ { "address": "0x8031D9CC", "type": "u32", "value": "0x00001909" } ] }
+  ]
+}

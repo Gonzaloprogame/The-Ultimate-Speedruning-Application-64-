@@ -1,0 +1,11 @@
+{
+  "name": "SM64 PAL (EU) 16 Star: detección con direcciones europeas",
+  "gameId": "sm64", "categoryId": "16star", "versionId": "EU",
+  "expectedFinishCommands": 1,
+  "steps": [
+    { "description": "Pelea final (EU)", "setTimer": "running", "ticks": 5,
+      "writes": [ { "address": "0x802F0000", "type": "u32", "value": "0x0C0BD4AC" }, { "address": "0x802F9FC8", "type": "s16", "value": 34 },
+                  { "address": "0x803094DA", "type": "s16", "value": 16 }, { "address": "0x8030943C", "type": "u32", "value": "0x0C400201" } ] },
+    { "description": "Grand Star", "ticks": 10, "writes": [ { "address": "0x8030943C", "type": "u32", "value": "0x00001909" } ] }
+  ]
+}

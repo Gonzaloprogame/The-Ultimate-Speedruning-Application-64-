@@ -35,18 +35,32 @@ Cada dato de esta tabla se leyó en el código fuente o en documentación oficia
 
 ## Super Mario 64
 
-| Dato | US | JP | Fuente |
-|---|---|---|---|
-| CRC de ROM (`Project64.rdb`) | `635A2BFF-8B022326` | `4EAA3D0E-74757C24` | `Config/Project64.rdb` del repositorio de Project64 |
-| Firma de versión en RAM (`0x802F0000`) | `0xC58400A4` | `0x27BD0020` | STROOP `STROOP/Structs/Configurations/RomVersionConfig.cs` |
-| Estructura de Mario (`gMarioStates`) | `0x8033B170` | `0x80339E00` | STROOP `STROOP/Structs/Configurations/MarioConfig.cs`, `STROOP/Mappings/MappingUS.map` |
-| `action` = Mario + `0x0C`; `numStars` = Mario + `0xAA` | `0x8033B17C` / `0x8033B21A` | `0x80339E0C` / `0x80339EAA` | `include/types.h` (`struct MarioState`) |
-| Nivel actual (`gCurrLevelNum`) | `0x8032DDF8` | `0x8032CE98` | STROOP `STROOP/Config/MiscData.xml` ("Stage Index"), `MappingUS.map` |
-| `LEVEL_BOWSER_3` = 34 | | | `levels/level_defines.h` (34.º nivel de la lista, `KUPPA3`) |
-| `ACT_JUMBO_STAR_CUTSCENE` = `0x1909`, asignada al tocar la Grand Star | | | `include/sm64.h`, `src/game/interaction.c` |
-| `osMemSize` en `0x80000318` (4 MB / 8 MB) | | | `lib/asm/parameters.s` (libultra) |
+| Dato | US | JP | Shindou (SH) | PAL (EU) | Fuente |
+|---|---|---|---|---|---|
+| CRC de ROM (`Project64.rdb`) | `635A2BFF-8B022326` | `4EAA3D0E-74757C24` | `D6FBA4A8-6326AA2C` | `A03CF036-BCC1C5D2` | `Config/Project64.rdb` del repositorio de Project64; coinciden con `data/mupen64plus.ini` de mupen64plus-core |
+| MD5 del volcado limpio | `20b854b239203baf6c961b850a4a51a2` (guía) | `85d61f5525af708c9f1e84dce6dc10e9` (guía) | `2d727c3278aa232d94f2fb45aec4d303` | `45676429ef6b90e65b517129b700308e` | US/JP: guía de wermi; SH/EU: `mupen64plus.ini` (cuyos MD5 de US/JP coinciden con la guía) |
+| Firma de versión en RAM (`0x802F0000`) | `0xC58400A4` | `0x27BD0020` | `0x8F250004` | `0x0C0BD4AC` | STROOP `STROOP/Structs/Configurations/RomVersionConfig.cs` |
+| Estructura de Mario (`gMarioStates`) | `0x8033B170` | `0x80339E00` | `0x8031D9C0` | `0x80309430` | STROOP `STROOP/Structs/Configurations/MarioConfig.cs`; autosplitter `LiveSplit.SM64.asl` (`animation` = Mario + `0x0C`, `starNumber` = Mario + `0xAA`) |
+| `action` = Mario + `0x0C`; `numStars` = Mario + `0xAA` | `0x8033B17C` / `0x8033B21A` | `0x80339E0C` / `0x80339EAA` | `0x8031D9CC` / `0x8031DA6A` | `0x8030943C` / `0x803094DA` | `include/types.h` (`struct MarioState`); PAL: *James S' Kingdom*, mapa de memoria de SM64 (estrellas `803094DA`) |
+| Nivel actual (`gCurrLevelNum`) | `0x8032DDF8` | `0x8032CE98` | `0x8030D528` | `0x802F9FC8` | US/JP: STROOP `Config/MiscData.xml` ("Stage Index"). Las 4: `LiveSplit.SM64.asl` (`mapID`). SH: STROOP "Current File" + 4 y "Swimming Strength" + `0xC4` (véase abajo). EU: *James S' Kingdom* ("Level number, PAL 802F9FC8") y "Swimming Strength" + `0xC4` |
+| `LEVEL_BOWSER_3` = 34 | | | | | `levels/level_defines.h` (34.º nivel de la lista, `KUPPA3`) |
+| `ACT_JUMBO_STAR_CUTSCENE` = `0x1909`, asignada al tocar la Grand Star | | | | | `include/sm64.h`, `src/game/interaction.c` |
+| `osMemSize` en `0x80000318` (4 MB / 8 MB) | | | | | `lib/asm/parameters.s` (libultra) |
 
-**Condición de fin (todas las categorías):** nivel 34 **y** acción `0x1909` (flanco de subida) **y** estrellas ≥ mínimo de la categoría (0/1/16/70/120), con la firma de versión correcta y valores plausibles. EU y Shindou: no se ha podido verificar `gCurrLevelNum` en una fuente fiable → no soportadas.
+**Condición de fin (todas las categorías y versiones):** nivel 34 **y** acción `0x1909` (flanco de subida) **y** estrellas ≥ mínimo de la categoría (0/1/16/70/120), con la firma de versión correcta y valores plausibles. Las constantes (34, `0x1909`, desplazamientos dentro de `MarioState`) son iguales en las cuatro versiones: la decompilación no tiene condicionales de versión para ellas y el autosplitter usa los mismos valores (6409 = `0x1909`, 34) para todas.
+
+### Cómo se verificaron Shindou y PAL
+
+Cada dirección tiene **al menos dos fuentes independientes**; no se ha deducido ninguna de una sola:
+
+* **Autosplitter `LiveSplit.SM64.asl`** (el que lista LiveSplit para SM64, Project64 1.6). Da desplazamientos dentro de la RDRAM de Project64, que guarda la memoria en palabras de 32 bits en orden del host: un byte en N se lee en N ^ 3 y un halfword en N ^ 2. Para US y JP sus valores coinciden exactamente con STROOP (p. ej. US `mapID` `0x32DDFA` = `0x32DDF9 ^ 3` → `0x8032DDF8`), lo que valida la conversión. Para SH da `mapID` `0x30D52A` → `0x8030D528` y animación `0x31D9CC` → Mario `0x8031D9C0`; para EU, `0x2F9FCA` → `0x802F9FC8` y `0x30943C` → `0x80309430`.
+* **STROOP**: estructura de Mario y firma de versión para las cuatro versiones. El nivel no está para SH/EU, pero sí dos campos vecinos:
+  * "Current File" (`gCurrSaveFileNum`): en `src/game/area.c` va justo antes de `gCurrLevelNum` (`s16 gCurrSaveFileNum = 1; s16 gCurrLevelNum = LEVEL_MIN;`), así que el nivel es "Current File" + 4. Se cumple en US y JP; en SH da `0x8030D524 + 4 = 0x8030D528`.
+  * "Swimming Strength": el nivel está `0xC4` bytes después en US y JP; en SH da `0x8030D464 + 0xC4 = 0x8030D528` y en EU `0x802F9F04 + 0xC4 = 0x802F9FC8`.
+* **James S' Kingdom**, [mapa de memoria de SM64 (N64)](https://sites.google.com/site/jamesskingdom/Home/video-game-secrets-by-james-s/super-mario-64-exposed/sm64-n64-memory-map): "Level number (16-bit) PAL 802F9FC8" y las estrellas PAL en `803094DA` (= Mario EU + `0xAA`).
+* **speedrun.com** (API v1): las regiones de SM64 son *USA / NTSC*, *EUR / PAL* y *JPN / NTSC*. Shindou se envía como *JPN / NTSC*.
+
+Si una firma de versión estuviera mal, el fallo es seguro: AutoStop no reconocería el juego y no actuaría, nunca pararía el timer en otra versión. Un test comprueba además que cada versión rechaza la memoria de las otras tres.
 
 ## Localización de la RAM de la N64 en el proceso del emulador
 

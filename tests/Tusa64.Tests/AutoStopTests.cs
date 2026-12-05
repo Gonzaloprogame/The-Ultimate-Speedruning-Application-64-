@@ -64,6 +64,77 @@ public class Sm64DetectorTests
         Assert.Equal(DetectorState.Invalid, jp.Poll(new BufferRdram()).State);
     }
 
+    /// <summary>Writes a game state for any version using its addresses (tell, level, stars, action).</summary>
+    private static BufferRdram State(Sm64Addresses a, short level, short stars, uint action)
+    {
+        var r = new BufferRdram();
+        r.WriteU32(a.TellAddress, a.TellValue);
+        r.WriteS16(a.CurrLevelNum, level);
+        r.WriteS16(a.NumStars, stars);
+        r.WriteU32(a.MarioAction, action);
+        return r;
+    }
+
+    [Theory]
+    [InlineData("SH")]
+    [InlineData("EU")]
+    public void ShindouAndPalStopOnTheGrandStar(string version)
+    {
+        var a = Sm64Addresses.All.Single(x => x.VersionId == version);
+        var d = new Sm64Module().CreateDetector("16star", version);
+        Assert.Equal(DetectorState.Armed, d.Poll(State(a, 34, 16, 0x0C400201)).State);
+        Assert.Equal(DetectorState.Finished, d.Poll(State(a, 34, 16, 0x1909)).State);
+
+        var e = new Sm64Module().CreateDetector("70star", version);
+        e.Poll(State(a, 34, 69, 0));
+        Assert.Equal(DetectorState.Waiting, e.Poll(State(a, 34, 69, 0x1909)).State); // not enough stars
+    }
+
+    [Fact]
+    public void EveryVersionRejectsTheMemoryOfTheOthers()
+    {
+        foreach (var mine in Sm64Addresses.All)
+            foreach (var other in Sm64Addresses.All.Where(o => o != mine))
+            {
+                var d = new Sm64Module().CreateDetector("16star", mine.VersionId);
+                d.Poll(State(other, 34, 16, 0));
+                Assert.NotEqual(DetectorState.Finished, d.Poll(State(other, 34, 16, 0x1909)).State);
+            }
+        Assert.Equal(4, Sm64Addresses.All.Select(a => a.TellValue).Distinct().Count());
+    }
+
+    /// <summary>
+    /// The addresses against their independent sources (docs/RESEARCH.md). Project64 keeps RDRAM in host-order 32-bit
+    /// words, so the ASL's byte offsets are address ^ 3 and its halfword offsets address ^ 2.
+    /// </summary>
+    [Theory]
+    //         version  ASL mapID  ASL animation  ASL starNumber  ASL fileSelected  STROOP Mario  STROOP tell   STROOP swim  STROOP file
+    [InlineData("US", 0x32DDFAu, 0x33B17Cu, 0x33B218u, 0x32DDF6u, 0x8033B170u, 0xC58400A4u, 0x8032DD34u, 0x8032DDF4u)]
+    [InlineData("JP", 0x32CE9Au, 0x339E0Cu, 0x339EA8u, 0x32CE96u, 0x80339E00u, 0x27BD0020u, 0x8032CDD4u, 0x8032CE94u)]
+    [InlineData("SH", 0x30D52Au, 0x31D9CCu, 0x31DA68u, 0x30D526u, 0x8031D9C0u, 0x8F250004u, 0x8030D464u, 0x8030D524u)]
+    [InlineData("EU", 0x2F9FCAu, 0x30943Cu, 0x3094D8u, 0x2F9FC6u, 0x80309430u, 0x0C0BD4ACu, 0x802F9F04u, 0u)]
+    public void AddressesMatchTheirSources(string version, uint aslMap, uint aslAnimation, uint aslStars, uint aslFile,
+        uint stroopMario, uint stroopTell, uint stroopSwim, uint stroopFile)
+    {
+        var a = Sm64Addresses.All.Single(x => x.VersionId == version);
+        // SporyTike's LiveSplit.SM64.asl (RDRAM offsets as Project64 stores them).
+        Assert.Equal(a.CurrLevelNum + 1, 0x80000000 | (aslMap ^ 3));           // low byte of the s16
+        Assert.Equal(a.MarioAction, 0x80000000 | aslAnimation);                 // low half of the u32 (word aligned)
+        Assert.Equal(a.NumStars, 0x80000000 | (aslStars ^ 2));
+        Assert.Equal(a.CurrLevelNum - 4, 0x80000000 | ((aslFile ^ 3) - 1));     // gCurrSaveFileNum, just before (area.c)
+        // STROOP.
+        Assert.Equal(stroopMario, a.MarioStruct);
+        Assert.Equal(stroopTell, a.TellValue);
+        Assert.Equal(a.CurrLevelNum, stroopSwim + 0xC4);
+        if (stroopFile != 0) Assert.Equal(a.CurrLevelNum, stroopFile + 4);
+        // James S' Kingdom RAM map (PAL): level number 802F9FC8, stars 803094DA.
+        if (version == "EU")
+        {
+            Assert.Equal(0x802F9FC8u, a.CurrLevelNum);
+            Assert.Equal(0x803094DAu, a.NumStars);
+        }
+    }
+
     [Fact]
     public void ModuleMetadataIsConsistentWithGameLibrary()
     {

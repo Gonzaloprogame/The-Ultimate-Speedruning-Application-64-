@@ -160,7 +160,7 @@ public sealed class ConfigureEverythingService
                 {
                     var md5 = RomHeader.Md5BigEndian(profile.Project64.RomPath);
                     checks.Add(md5.Equals(md5Expected, StringComparison.OrdinalIgnoreCase)
-                        ? CheckResult.Ok("ROM", $"{header.InternalName} [{header.RdbKey}] — MD5 {md5} coincide con el volcado limpio de la guía")
+                        ? CheckResult.Ok("ROM", $"{header.InternalName} [{header.RdbKey}] — MD5 {md5} coincide con el volcado limpio verificado")
                         : CheckResult.Fail("ROM", $"MD5 {md5} distinto del volcado limpio ({md5Expected}): la ROM está modificada o es un mal volcado."));
                 }
                 else

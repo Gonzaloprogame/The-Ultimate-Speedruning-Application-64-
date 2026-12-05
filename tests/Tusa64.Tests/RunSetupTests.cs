@@ -33,7 +33,8 @@ public class RunSetupTests
         var g = Sm64();
         Assert.Equal("Super Mario 64", g.LiveSplit.AutoSplitter!.Name);
         Assert.Equal("Nintendo 64", g.LiveSplit.Platform);
-        Assert.Equal(new[] { "USA / NTSC", "JPN / NTSC" }, g.Regions.Select(r => r.SrcRegion));
+        Assert.Equal(new[] { "USA / NTSC", "JPN / NTSC", "JPN / NTSC", "EUR / PAL" }, g.Regions.Select(r => r.SrcRegion));
+        Assert.Equal(new[] { "US", "JP", "SH", "EU" }, g.Regions.Select(r => r.VersionId));
         var ids = g.LiveSplit.AutoSplitter.Settings.Keys
             .Concat(g.Regions.SelectMany(r => r.AutoSplitterSettings.Keys))
             .Concat(g.Categories.SelectMany(c => c.AutoSplitterSettings.Keys));
@@ -78,6 +79,15 @@ public class RunSetupTests
         var s70 = RunSetupBuilder.Build(g, jp, g.Categories.Single(c => c.Id == "70star"), null, true);
         Assert.Equal("JPN / NTSC", s70.Region);
         Assert.True(s70.AutoSplitter!.Settings["gameVerJP"]);
+
+        // Shindou and PAL: speedrun.com region and the autosplitter's own version switch, exactly one version on.
+        foreach (var (id, region, setting) in new[] { ("SH", "JPN / NTSC", "gameVerShindou"), ("EU", "EUR / PAL", "gameVerEU") })
+        {
+            var r = RunSetupBuilder.Build(g, g.Regions.Single(x => x.VersionId == id), c16, null, true);
+            Assert.Equal(region, r.Region);
+            Assert.True(r.AutoSplitter!.Settings[setting]);
+            Assert.Single(r.AutoSplitter.Settings, kv => kv.Key.StartsWith("gameVer") && kv.Key != "gameVersion" && kv.Value);
+        }
         Assert.False(s70.AutoSplitter.Settings["gameVerUS"]);
         Assert.True(s70.AutoSplitter.Settings["enterBitsSplit"]);
         Assert.False(s70.Variables.ContainsKey("Route"));
@@ -202,6 +212,13 @@ public class RunSetupTests
         var v64 = t.File("jp.v64");
         File.WriteAllBytes(v64, swapped);
         Assert.Equal("JP", RunSetupBuilder.Identify(new[] { g }, v64, checkMd5: false)!.Region.VersionId);
+
+        foreach (var (id, crc1, crc2) in new[] { ("SH", 0xD6FBA4A8u, 0x6326AA2Cu), ("EU", 0xA03CF036u, 0xBCC1C5D2u) })
+        {
+            var f = t.File(id + ".z64");
+            File.WriteAllBytes(f, Rom(crc1, crc2));
+            Assert.Equal(id, RunSetupBuilder.Identify(new[] { g }, f, checkMd5: false)!.Region.VersionId);
+        }
 
         var other = t.File("x.z64");
         File.WriteAllBytes(other, Rom(1, 2));
