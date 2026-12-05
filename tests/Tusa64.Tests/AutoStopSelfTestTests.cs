@@ -117,11 +117,12 @@ public class AutoStopSelfTestTests
             var start = DateTime.UtcNow;
             File.WriteAllText(P(@"Save\TUSA64 SELFTEST.eep"), "new");
             File.WriteAllText(P("my notes.txt"), "edited by the user meanwhile");
+            File.SetLastWriteTimeUtc(P("my notes.txt"), DateTime.UtcNow.AddMinutes(1));   // coarse file system clocks
             var removed = guard.RemoveNewFiles(start);
 
             Assert.Equal(new[] { P(@"Save\TUSA64 SELFTEST.eep") }, removed);
             Assert.True(File.Exists(P(@"Save\SUPER MARIO 64.eep")));
-            Assert.Equal(new[] { "my notes.txt" }, guard.ChangedFilesNotBackedUp(start));
+            Assert.Equal(new[] { "my notes.txt" }, guard.ChangedFilesNotBackedUp());
             Assert.Equal("edited by the user meanwhile", File.ReadAllText(P("my notes.txt")));   // reported, never touched
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }

@@ -234,7 +234,7 @@ public sealed class AutoStopSelfTest
         {
             var reports = _backups.RestoreWithReport(backup);
             var files = guard.RemoveNewFiles(startUtc);
-            var changed = guard.ChangedFilesNotBackedUp(startUtc);
+            var changed = guard.ChangedFilesNotBackedUp();
             var reg = reports.Where(r => !r.NothingChanged).Select(r => r.ToString()).ToList();
             var parts = new List<string>
             {
@@ -328,9 +328,9 @@ public sealed class Project64FolderGuard
 {
     private static readonly string[] ConfigExtensions = { ".rdb", ".rdx", ".rdn", ".cht", ".cache", ".cfg", ".ini" };
     private readonly string _dir;
-    private readonly HashSet<string> _before;
+    private readonly Dictionary<string, DateTime> _before;   // file -> last write time when captured
 
-    private Project64FolderGuard(string dir, HashSet<string> before, IReadOnlyList<string> backUp)
+    private Project64FolderGuard(string dir, Dictionary<string, DateTime> before, IReadOnlyList<string> backUp)
     {
         _dir = dir;
         _before = before;
@@ -352,7 +352,9 @@ public sealed class Project64FolderGuard
             bool inPlugin = rel.StartsWith("Plugin" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
             return inConfig || ((topLevel || inPlugin) && ConfigExtensions.Contains(ext));
         }).ToList();
-        return new Project64FolderGuard(dir, new HashSet<string>(all, StringComparer.OrdinalIgnoreCase), backUp);
+        var before = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in all) before[f] = File.GetLastWriteTimeUtc(f);
+        return new Project64FolderGuard(dir, before, backUp);
     }
 
     /// <summary>Delete files that appeared during the test (created after <paramref name="startUtc"/>).</summary>
@@ -361,18 +363,18 @@ public sealed class Project64FolderGuard
         var removed = new List<string>();
         foreach (var f in Directory.EnumerateFiles(_dir, "*", SearchOption.AllDirectories).ToList())
         {
-            if (_before.Contains(f) || File.GetCreationTimeUtc(f) < startUtc.AddSeconds(-2)) continue;
+            if (_before.ContainsKey(f) || File.GetCreationTimeUtc(f) < startUtc.AddSeconds(-2)) continue;
             File.Delete(f);
             removed.Add(f);
         }
         return removed;
     }
 
-    /// <summary>Files that existed, had no backup and were written during the test (reported, never touched).</summary>
-    public IReadOnlyList<string> ChangedFilesNotBackedUp(DateTime startUtc)
+    /// <summary>Files that existed, had no backup and were written since the capture (reported, never touched).</summary>
+    public IReadOnlyList<string> ChangedFilesNotBackedUp()
     {
         var backedUp = new HashSet<string>(FilesToBackUp, StringComparer.OrdinalIgnoreCase);
-        return _before.Where(f => !backedUp.Contains(f) && File.Exists(f) && File.GetLastWriteTimeUtc(f) >= startUtc.AddSeconds(-2))   // file system clocks are coarse
-            .Select(f => Path.GetRelativePath(_dir, f)).ToList();
+        return _before.Where(e => !backedUp.Contains(e.Key) && File.Exists(e.Key) && File.GetLastWriteTimeUtc(e.Key) != e.Value)
+            .Select(e => Path.GetRelativePath(_dir, e.Key)).ToList();
     }
 }
