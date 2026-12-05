@@ -9,7 +9,16 @@ namespace Tusa64.App.ViewModels;
 
 public sealed partial class LiveSplitViewModel : PageViewModel
 {
-    public LiveSplitViewModel(AppState state) : base(state) { }
+    public LiveSplitViewModel(AppState state) : base(state)
+    {
+        Designer = new LayoutDesignerViewModel(state, path =>
+        {
+            ReloadLayouts();
+            SelectedLayout = Layouts.FirstOrDefault(l => string.Equals(l.Path, path, StringComparison.OrdinalIgnoreCase)) ?? SelectedLayout;
+        });
+    }
+
+    public LayoutDesignerViewModel Designer { get; }
 
     public override string Title => "LiveSplit";
 
@@ -249,7 +258,7 @@ public sealed partial class LiveSplitViewModel : PageViewModel
             SplitsFile.Read(f); // validate
             State.SaveProfile(p with { LiveSplit = p.LiveSplit with { SplitsPath = f, GenerateSplitsIfMissing = false } });
             LoadSplits();
-            State.Notify("El perfil usará tus splits (no se modifican).", NotifyLevel.Success);
+            State.Notify("El perfil usará tus splits. TUSA64 solo los cambia si aplicas 'Configurar todo', que antes enseña cada cambio y hace copia de seguridad.", NotifyLevel.Success);
         });
     }
 

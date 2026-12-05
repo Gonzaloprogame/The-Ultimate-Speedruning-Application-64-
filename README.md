@@ -59,7 +59,7 @@ Eliges juego, categoría y mando. TUSA64 genera un plan, **te enseña cada cambi
     <td><img src="docs/images/screenshots/05-juegos.png" alt="Juegos y categorías"></td>
   </tr>
   <tr>
-    <td><b>LiveSplit</b> — conexión por la <i>named pipe</i> integrada, órdenes del timer, splits generados o propios, biblioteca de layouts, descarga oficial verificada.</td>
+    <td><b>LiveSplit</b> — conexión por la <i>named pipe</i> integrada, órdenes del timer, splits con región, categoría y autosplitter de SM64 configurados, <b>diseñador de layouts</b> (colores, sin huecos vacíos) y descarga oficial verificada.</td>
     <td><b>Juegos y categorías</b> — biblioteca extensible, condición de fin de cada categoría, firmas por versión y módulos de detección cargados.</td>
   </tr>
   <tr>
@@ -122,7 +122,8 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 * **SM64 PAL (EU) y Shindou** no están soportadas por AutoStop: no se ha podido verificar la dirección del nivel actual en esas versiones.
 * **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador; se validó con la disposición de memoria de Project64 3.x y con simulaciones, no con todas las versiones. Usa el **modo simulación** la primera vez.
 * **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen sus parámetros reales (rango, zona muerta, rango N64).
-* **Layouts de LiveSplit**: los `.lsl` contienen datos binarios de .NET, así que TUSA64 no los fabrica: importa, clona, asigna y abre layouts existentes.
+* **Layouts generados**: usan los componentes estándar de LiveSplit (título, splits, timer y filas de información). Para componentes de terceros, importa tu propio layout.
+* **Autosplitter de SM64**: los splits *Basement* (70/120 Star) y *Upstairs* (120 Star) son manuales, porque el script no tiene un aviso fiable para ellos.
 * **Project64 no se descarga solo**: no hay un canal oficial con hashes publicados; TUSA64 te lleva a la web oficial, calcula el SHA-256 del zip y lo instala de forma segura.
 * Es una **pre-versión 0.x**: el núcleo está cubierto por pruebas automáticas y la interfaz pasa una prueba de humo en Windows en cada build, pero aún no se ha probado en muchas máquinas. Los informes de errores son bienvenidos.
 

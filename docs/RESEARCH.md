@@ -136,3 +136,38 @@ Fuentes: el `GLideN64_LINK_4.2.dll` de la build v7 de wermi (cadenas y desensamb
 | Captura de la guía | `enableCustomSettings=1`, `enableLOD=1`, `enableNoise=1`, `enableHWLighting=0`, `enableShadersStorage=1`, `gammaCorrection\force=0`, `graphics2D\enableNativeResTexrects=0`, `correctTexrectCoords=0` (*Never*, `tcDisable`), `bgMode=1` (*Stripped*), `frameBufferEmulation\enable=0`. Las demás opciones de *Frame buffer* salen en gris: el plugin las ignora con la emulación desactivada. |
 | Qué hace TUSA64 | Escribe esos valores y además `video\windowedWidth=1280` y `windowedHeight=720`, en el sitio que el plugin va a leer según el formato del archivo. Cambia solo esas líneas y no toca la resolución a pantalla completa. |
 | Azimer / Octomino | La guía dice que el Azimer parcheado "trae valores por defecto más sensatos" y guarda su configuración en AppData, y que Octomino original es "plug and play, sin configuración". TUSA64 no los toca. |
+
+## LiveSplit 1.8.37 — layouts generados (verificado el 2026-12-05)
+
+- **Formato `.lsl`.** Lo escribe `XMLLayoutSaver` (versión "1.6.1"). Los colores van en ARGB hexadecimal y los decimales en cultura invariante. Las fuentes son blobs de `BinaryFormatter` de `System.Drawing.Font` (Name, Size, Style, Unit = Pixel) en base64. `LiveSplitFont` reproduce byte a byte las tres fuentes del `DefaultLayout.lsl` de LiveSplit; hay un test que lo comprueba.
+- **Versiones de componentes** que trae la 1.8.37: Title 1.7.3, Splits 1.6 (con `Columns` 1.5), Timer 1.5, PreviousSegment 1.6, SumOfBest 1.4, RunPrediction 1.4.
+- **Huecos vacíos.** Salen de `VisualSplitCount` > número de segmentos con `ShowBlankSplits = True`. TUSA64 pone una fila por segmento y `ShowBlankSplits = False`. LiveSplit escala todo el layout con un único factor (alto de la ventana / suma de alturas de componentes), así que el alto de la ventana se calcula con esa suma:
+  - título ≈ 1,7 × línea;
+  - fila de split = 25 + SplitHeight + 1 px de separador;
+  - timer = TimerHeight;
+  - fila de información = 31.
+- **Comprobación en CI con LiveSplit real.** `tools/LiveSplitRender` carga cada layout con `XMLLayoutFactory` de LiveSplit.Core 1.8.37 y de la última release. Simula una run en marcha y dibuja con `ComponentRenderer`, repintando hasta que las alturas se estabilizan, como la ventana real. Primero dibuja el `DefaultLayout.lsl` oficial como referencia. Los layouts generados salen a escala ≈ 1 (sin estirar ni dejar huecos).
+
+## Autosplitter de SM64 y metadatos de los splits (verificado el 2026-12-05)
+
+- **Autosplitter.** El `AutoSplitters.xml` de LiveSplit asocia el juego "Super Mario 64" a `LiveSplit.SM64.asl` de SporyTike ("Only for Project 64 v1.6"). Sus ajustes (bloque `startup`):
+  - inicio: `launchStart`, `menuStart`;
+  - splits: `courseSplit`, `starSplit`, `tenthSplit`, `toadMipsSplit`, `secretSplit`, `keySplit` (sube el contador de llaves en los mapas 30/33, las arenas de Bowser), `switchSplit`, `enterCastleSplit`, `enterBitdwSplit`, `enterBitfsSplit` (mapa 19 **o 23 = DDD**), `enterBitsSplit` (mapa 21);
+  - reinicio: `gameResetReset`, `fileChangeReset`;
+  - versión: `gameVerJP` (activo por defecto), `gameVerShindou`, `gameVerUS`, `gameVerEU`. En `init` se mira primero JP, así que hay que poner a False las demás.
+  - Siempre parte en la Grand Star (animación 6409 en el mapa 34).
+- **Splits por categoría.**
+  - 0/1/16 Star: llave, llave, Grand Star.
+  - 70 Star: llave, *Basement* manual, llave, entrar a BitS, Grand Star.
+  - 120 Star: como 70 Star, pero *Upstairs* también es manual.
+  - `enterBitfsSplit` no se usa porque salta al entrar a DDD a por su estrella, en mitad de *Basement*.
+- **Dónde guarda LiveSplit los ajustes.**
+  - En el `.lss`, `<AutoSplitterSettings>` contiene lo que escribe `ComponentSettings.GetSettings`: `Version` 1.5, `ScriptPath`, `Start`/`Reset`/`Split` y `<CustomSettings><Setting id=".." type="bool">`.
+  - Al cargar, livesplit-core añade el atributo `gameName`. `TimerForm` solo aplica estos ajustes si el autosplitter del juego está activado: `settings.cfg` → `<ActiveAutoSplitters><AutoSplitter>Super Mario 64</AutoSplitter>`, que es lo que hace el botón *Activate* de *Edit Splits*.
+  - `XMLRunSaver` solo vuelve a escribir esos ajustes si el autosplitter está activo.
+- **Metadatos de speedrun.com para SM64.**
+  - Regiones "USA / NTSC" y "JPN / NTSC"; plataforma "Nintendo 64".
+  - Variable de subcategoría *Platform* (N64 / VC / EMU); con Project64 es EMU.
+  - 16 Star tiene la variable *Route* (No LBLJ / LBLJ).
+  - Según el reglamento, el tiempo empieza al encender la consola, que es `launchStart`.
+- **AutoStop y autosplitter a la vez.** AutoStop solo manda el split final si LiveSplit está en *Running*. Si el autosplitter ya terminó la run, LiveSplit está en *Ended* y AutoStop no manda nada. Además, en LiveSplit (`TimerModel`) `split` solo actúa en *Running*, y `skipsplit` solo en *Running*/*Paused* y nunca en el último segmento.

@@ -10,8 +10,11 @@ No hace falta instalar .NET: el ejecutable es autocontenido.
 ## 2. Primer uso: "Configurar todo"
 
 1. **Juego**: elige el juego (incluido: Super Mario 64).
-2. **Categoría y versión**: p. ej. *16 Star* y *NTSC-U*. Se muestra la versión de Project64 que recomienda el reglamento.
-3. **Mando y rutas**: elige tu mando conectado (o un perfil genérico, o teclado), tu ROM (solo se lee) y, si no se detectan solos, las carpetas de Project64 y LiveSplit.
+2. **Categoría, ROM y región**: elige la categoría (*0*, *1*, *16*, *70* o *120 Star*) y tu ROM.
+   * TUSA64 lee la cabecera de la ROM (nunca la modifica), **detecta la región** (NTSC-U o NTSC-J) por su CRC y la selecciona sola. Además comprueba con el MD5 que es el volcado limpio de la guía.
+   * Si la categoría tiene opciones de leaderboard, eliges aquí. Ejemplo: en *16 Star*, la ruta *No LBLJ* / *LBLJ*.
+   * Debajo ves los splits de la categoría y cuáles parte solo el autosplitter de LiveSplit.
+3. **Mando y rutas**: elige tu mando conectado (o un perfil genérico, o teclado) y, si no se detectan solas, las carpetas de Project64 y LiveSplit.
 4. **Revisar**: TUSA64 enseña cada comprobación (verde/amarillo/rojo) y cada cambio que haría en cada archivo.
    * Si hay algo en rojo (p. ej. "Cierra Project64", "LiveSplit no encontrado", "ROM de otra versión") corrígelo y pulsa *Volver a comprobar*.
 5. **Aplicar y verificar**: confirma; se crea una copia de seguridad, se aplican los cambios, se releen y se ejecutan las simulaciones de AutoStop. Si todo está en verde aparece **Jugar**.
@@ -58,8 +61,25 @@ Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en 
 
 * TUSA64 se conecta por la *named pipe* que LiveSplit (≥ 1.8.29) abre siempre; no hace falta activar nada. El servidor TCP es opcional.
 * Con LiveSplit 1.8.37 (última release oficial) funcionan iniciar, split, deshacer, saltar, pausa, reinicio y el final automático de AutoStop. *Cambiar layout* y *Abrir splits en LiveSplit* por comando necesitan una versión posterior; con 1.8.37 usa *Abrir con el perfil*, que pasa los splits y el layout por línea de comandos.
-* *Usar mis splits* hace que el perfil use tu `.lss` sin modificarlo. Si no eliges uno, TUSA64 genera uno nuevo con los segmentos de la categoría.
+* **Splits según la run**: *Configurar todo* crea (o ajusta) el `.lss` de la categoría con:
+  * los datos que usa speedrun.com: región (*USA / NTSC* o *JPN / NTSC*), plataforma *Nintendo 64* con emulador, variable *Platform = EMU* y la ruta en 16 Star;
+  * los ajustes del **autosplitter de SM64** que lista LiveSplit (el de SporyTike, para Project64 1.6).
+
+  Cada ruta tiene su propio archivo (p. ej. `Super Mario 64 - 16 Star (LBLJ).lss`), así cada leaderboard guarda su PB. Si el archivo ya existe, solo se cambian esos datos: los segmentos, tiempos e historial no se tocan, y antes ves cada cambio con copia de seguridad.
+* **Autosplitter** (opcional, casilla en *Configurar todo*):
+  * Empieza al encender la consola (lo que dice el reglamento) y se reinicia con el reset.
+  * Elige la versión del juego (USA o JP) según tu ROM.
+  * Parte solo en las **llaves de Bowser** y en la **Grand Star**. En 70 y 120 Star también al entrar en *Bowser in the Sky*.
+  * Los splits *Basement* y, en 120 Star, *Upstairs* son **manuales**: el script no tiene un aviso fiable para ellos. Su opción "entrar en DDD/BitFS" salta también al entrar a DDD por su estrella.
+  * Para que LiveSplit lo cargue, el juego tiene que estar activado en su `settings.cfg`. TUSA64 lo hace por ti con LiveSplit cerrado (con vista previa y copia de seguridad). También puedes hacerlo a mano: *Edit Splits… ▸ Activate*. La primera vez LiveSplit descarga el script.
+  * AutoStop puede seguir activado a la vez: solo envía el split final si LiveSplit sigue en marcha, así que nunca parte dos veces.
+* *Usar mis splits* hace que el perfil use tu `.lss`. TUSA64 solo lo cambia si aplicas *Configurar todo*, que antes muestra cada cambio y hace copia.
 * Importa tu layout a la biblioteca y pulsa *Usar en el perfil*.
+* **Diseñador de layouts** (abajo en la página LiveSplit): genera layouts con fondos de color y **una fila por split, sin huecos vacíos**.
+  * Elige los colores: automáticos, a partir de un color (preajustes o `#RRGGBB`) o sacados de una imagen (tu overlay o fondo de stream).
+  * Prueba miles de combinaciones de colores y fuentes de Windows en tu PC, sin internet ni servicios externos. Puntúa el contraste (WCAG) del texto y de los colores de adelanto/retraso, y afina las mejores.
+  * *Guardar y usar en el perfil* crea un archivo nuevo en la biblioteca (nunca sobrescribe otro) y lo asigna al perfil.
+  * Los layouts generados se comprueban en CI con LiveSplit real (1.8.37 y la última versión), que los carga y los dibuja.
 
 ## 7. Actualizaciones
 

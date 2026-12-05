@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -54,6 +55,14 @@ internal static class Screenshots
             await Shot(window, vm, state, outDir, "05-juegos", Page<GamesViewModel>(), null);
             await Shot(window, vm, state, outDir, "06-project64", Page<Project64ViewModel>(), null);
             await Shot(window, vm, state, outDir, "07-livesplit", Page<LiveSplitViewModel>(), null);
+            await Shot(window, vm, state, outDir, "07b-disenador-layouts", Page<LiveSplitViewModel>(), async () =>
+            {
+                var designer = Page<LiveSplitViewModel>().Designer;
+                designer.CustomHex = "#C62828";
+                await designer.GenerateCommand.ExecuteAsync(null);
+                await Settle(window, 300);
+                ScrollPageToEnd(window);
+            });
             await Shot(window, vm, state, outDir, "08-controles", Page<ControlsViewModel>(), null);
             await Shot(window, vm, state, outDir, "09-autostop", Page<AutoStopViewModel>(), () => Page<AutoStopViewModel>().RunAllSimulationsCommand.ExecuteAsync(null));
             await Shot(window, vm, state, outDir, "10-perfiles", Page<ProfilesViewModel>(), null);
@@ -92,6 +101,19 @@ internal static class Screenshots
         var path = Path.Combine(dir, name + ".png");
         using (var fs = File.Create(path)) encoder.Save(fs);
         state.Log.Info($"Screenshot saved: {path}");
+    }
+
+    /// <summary>Scroll the page's main scroll viewer (the tallest one) to the bottom.</summary>
+    private static void ScrollPageToEnd(DependencyObject root)
+    {
+        ScrollViewer? best = null;
+        void Walk(DependencyObject d)
+        {
+            if (d is ScrollViewer sv && sv.ScrollableHeight > 0 && (best is null || sv.ExtentHeight > best.ExtentHeight)) best = sv;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Walk(VisualTreeHelper.GetChild(d, i));
+        }
+        Walk(root);
+        best?.ScrollToEnd();
     }
 
     private static async Task Settle(Window window, int ms)
