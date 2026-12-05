@@ -123,6 +123,10 @@ public sealed class ConfigureEverythingService
             !recommended.Any(r => pj.Version.ToString().StartsWith(r, StringComparison.Ordinal)))
             checks.Add(CheckResult.Warn("Project64", $"Versión {pj.DisplayVersion}; el reglamento de {plan.Game!.Name} recomienda: {string.Join(", ", recommended)}. {plan.Game.Emulator.Notes}"));
 
+        // wermi's guide: install outside Program Files, otherwise legacy writes are redirected to VirtualStore.
+        if (Project64Installation.IsUnderProgramFiles(pj.Directory))
+            checks.Add(CheckResult.Warn("Project64", $"Está en {pj.Directory}. La guía oficial pide instalarlo fuera de Program Files (p. ej. C:\\Project64 1.6): Windows redirige sus escrituras a VirtualStore y partidas/ajustes acaban en otra carpeta."));
+
         // ROM check (read-only).
         if (!string.IsNullOrEmpty(profile.Project64.RomPath))
         {

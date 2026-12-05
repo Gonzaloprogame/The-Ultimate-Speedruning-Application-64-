@@ -33,4 +33,13 @@ public class Project64LaunchTests
     [Fact]
     public void NoRomMeansNoArguments() =>
         Assert.Equal("", Project64Installation.BuildArguments(Install(new Version(1, 6, 0, 0)), null));
+
+    [Fact]
+    public void DetectsInstallsUnderProgramFiles()
+    {
+        var roots = new[] { "/pf", "/pf86" };
+        Assert.True(Project64Installation.IsUnderProgramFiles("/pf86/Project64 1.6", roots));
+        Assert.False(Project64Installation.IsUnderProgramFiles("/emus/Project64 1.6", roots));
+        Assert.False(Project64Installation.IsUnderProgramFiles("/pf86x/Project64", roots));
+    }
 }

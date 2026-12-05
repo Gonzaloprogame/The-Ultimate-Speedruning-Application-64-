@@ -87,6 +87,19 @@ public static class Project64Installation
         return found;
     }
 
+    /// <summary>True when <paramref name="directory"/> is inside Program Files / Program Files (x86).</summary>
+    public static bool IsUnderProgramFiles(string directory, IEnumerable<string>? roots = null)
+    {
+        roots ??= new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+        };
+        string Norm(string p) => Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var dir = Norm(directory);
+        return roots.Where(r => !string.IsNullOrEmpty(r)).Any(r => dir.StartsWith(Norm(r), StringComparison.OrdinalIgnoreCase));
+    }
+
     public static bool IsRunning() => ProcessNames.Any(n => Process.GetProcessesByName(n).Length > 0);
 
     /// <summary>Start Project64, optionally loading a ROM (positional argument, see Project64-core/AppInit.cpp ParseCommand).</summary>
