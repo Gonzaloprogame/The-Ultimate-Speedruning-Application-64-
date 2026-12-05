@@ -51,7 +51,7 @@ El **diseñador de layouts** (página LiveSplit) crea layouts con fondos de colo
 
 <img src="docs/images/screenshots/layouts-livesplit.png" alt="Layouts generados dibujados por LiveSplit">
 
-<sub>Arriba, el diseñador. Abajo, cuatro layouts generados, cargados y dibujados por <b>LiveSplit 1.8.37 real</b> en CI (con una run en marcha). A la derecha, el layout por defecto de LiveSplit con los mismos splits, para comparar los huecos vacíos.</sub>
+<sub>Arriba, el diseñador. Abajo, cuatro layouts generados, cargados y dibujados por <b>LiveSplit 1.8.37 real</b> en CI (con una run en marcha). A la derecha, el layout por defecto de LiveSplit, para comparar: deja filas vacías porque reserva más filas que splits tiene la run.</sub>
 
 ## 🖥️ La aplicación
 
