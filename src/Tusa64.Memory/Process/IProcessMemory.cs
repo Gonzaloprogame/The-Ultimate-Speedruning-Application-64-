@@ -16,6 +16,13 @@ public readonly record struct MemoryRegionInfo(ulong BaseAddress, ulong Allocati
         State == RegionState.Commit &&
         (Protection & PageProtection.Guard) == 0 &&
         (Protection & (PageProtection.ReadWrite | PageProtection.ExecuteReadWrite | PageProtection.WriteCopy | PageProtection.ExecuteWriteCopy)) != 0;
+
+    /// <summary>Committed and readable by ReadProcessMemory (read-only pages included, guard pages excluded).</summary>
+    public bool IsReadable =>
+        State == RegionState.Commit &&
+        (Protection & PageProtection.Guard) == 0 &&
+        (Protection & (PageProtection.ReadOnly | PageProtection.ReadWrite | PageProtection.WriteCopy |
+                       PageProtection.ExecuteRead | PageProtection.ExecuteReadWrite | PageProtection.ExecuteWriteCopy)) != 0;
 }
 
 /// <summary>Read-only access to another process' memory.</summary>

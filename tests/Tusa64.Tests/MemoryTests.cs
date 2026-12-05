@@ -58,7 +58,7 @@ public class RdramLocatorTests
         p.AddRegion(0x2000_0000, new byte[0x800000]);                        // big but osMemSize = 0 (no game)
         p.AddRegion(0x3000_0000, FakeRdram(0x800000, 0xDEADBEEF));            // another game
         p.AddRegion(0x4000_0000, FakeRdram(0x800000, 0xC58400A4));            // SM64 US
-        p.AddRegion(0x5000_0000, FakeRdram(0x800000, 0xC58400A4), PageProtection.ReadOnly); // not RW
+        p.AddRegion(0x5000_0000, FakeRdram(0x800000, 0xC58400A4), PageProtection.ReadOnly); // never writable: not RDRAM
 
         var all = RdramLocator.FindCandidates(p);
         Assert.Equal(new ulong[] { 0x3000_0000, 0x4000_0000 }, all.Select(c => c.HostAddress));
@@ -67,6 +67,53 @@ public class RdramLocatorTests
         Assert.Single(sm64);
         Assert.Equal(0x4000_0000ul, sm64[0].HostAddress);
         Assert.Equal(0x800000, sm64[0].Size);
+    }
+
+    [Fact]
+    public void FindsRdramSplitByReadOnlyCodePages()
+    {
+        // Project64 1.x with the "Protected Memory" self-modifying-code method: pages holding compiled code become
+        // PAGE_READONLY, so VirtualQueryEx reports RDRAM as several regions, the first one read-only (code at 0x400).
+        var rdram = FakeRdram(0x800000, 0xC58400A4);
+        var p = new FakeProcessMemory();
+        p.AddAllocation(0x0400_0000, rdram,
+            (0x000000, 0x001000, PageProtection.ReadOnly),
+            (0x001000, 0x07F000, PageProtection.ReadWrite),
+            (0x080000, 0x002000, PageProtection.ReadOnly),
+            (0x082000, 0x77E000, PageProtection.ReadWrite));
+        p.AddRegion(0x2400_0000, new byte[0x2000]);   // SP DMEM/IMEM of the same N64MEM block, elsewhere
+
+        var found = RdramLocator.FindCandidates(p, r => r.ReadU32(0x802F0000) == 0xC58400A4);
+        var c = Assert.Single(found);
+        Assert.Equal(0x0400_0000ul, c.HostAddress);
+        Assert.Equal(0x800000, c.Size);
+        Assert.Contains("4 regions", c.Reason);
+
+        // Reads go through the read-only page and across region boundaries.
+        var r = new ProcessRdram(p, c.HostAddress, c.Size);
+        Assert.Equal(0x800000u, r.ReadU32(0x80000318));
+        Assert.Equal(0xC58400A4u, r.ReadU32(0x802F0000));
+    }
+
+    [Fact]
+    public void SplitRunsStopAtGapsOtherAllocationsAndUnreadablePages()
+    {
+        var p = new FakeProcessMemory();
+        // RDRAM-looking data, but a no-access page cuts it to 4 KiB: not RDRAM.
+        p.AddAllocation(0x1000_0000, FakeRdram(0x400000, 0xC58400A4),
+            (0x000000, 0x001000, PageProtection.ReadWrite),
+            (0x001000, 0x001000, PageProtection.NoAccess),
+            (0x002000, 0x3FE000, PageProtection.ReadWrite));
+        // Two adjacent allocations never join into one RDRAM.
+        var data = FakeRdram(0x400000, 0xC58400A4);
+        p.AddRegion(0x2000_0000, data[..0x200000], PageProtection.ReadWrite, 0x2000_0000);
+        p.AddRegion(0x2020_0000, data[0x200000..], PageProtection.ReadWrite, 0x2020_0000);
+        // Read-only as a whole: not RDRAM either.
+        p.AddAllocation(0x3000_0000, FakeRdram(0x400000, 0xC58400A4),
+            (0x000000, 0x001000, PageProtection.ReadOnly),
+            (0x001000, 0x3FF000, PageProtection.ExecuteRead));
+
+        Assert.Empty(RdramLocator.FindCandidates(p));
     }
 
     [Fact]

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CI-only check: runs TUSA64's AutoStop against the real Project64 1.6 with TUSA64's own test ROM
+       (no Nintendo code). Usage: Pj64AutoStopCheck <Project64 1.6 folder> <output folder> [livesplit flag].
+       Not part of TUSA64.sln. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(TusaNet)</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tusa64.Services\Tusa64.Services.csproj" />
+  </ItemGroup>
+</Project>
