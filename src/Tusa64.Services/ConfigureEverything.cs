@@ -132,6 +132,13 @@ public sealed class ConfigureEverythingService
                 var region = plan.Game?.Regions.FirstOrDefault(r => r.VersionId == profile.VersionId);
                 if (region?.RomCrc1 is { } c1 && region.RomCrc2 is { } c2 && (header.Crc1 != c1 || header.Crc2 != c2))
                     checks.Add(CheckResult.Fail("ROM", $"La ROM ({header.InternalName}, {header.RdbKey}) no corresponde a {plan.Game!.Name} {region.Name}. ROMs modificadas o de otra región invalidan la run."));
+                else if (region?.RomMd5 is { Length: > 0 } md5Expected)
+                {
+                    var md5 = RomHeader.Md5BigEndian(profile.Project64.RomPath);
+                    checks.Add(md5.Equals(md5Expected, StringComparison.OrdinalIgnoreCase)
+                        ? CheckResult.Ok("ROM", $"{header.InternalName} [{header.RdbKey}] — MD5 {md5} coincide con el volcado limpio de la guía")
+                        : CheckResult.Fail("ROM", $"MD5 {md5} distinto del volcado limpio ({md5Expected}): la ROM está modificada o es un mal volcado."));
+                }
                 else
                     checks.Add(CheckResult.Ok("ROM", $"{header.InternalName} [{header.RdbKey}] ({header.ByteOrder}) — sin modificar"));
             }

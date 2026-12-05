@@ -47,6 +47,28 @@ public class RomHeaderTests
         Assert.Equal(before, File.ReadAllBytes(t.File("rom.bin"))); // never modified
     }
 
+    [Theory]
+    [InlineData(RomByteOrder.ByteSwapped)]
+    [InlineData(RomByteOrder.LittleEndian)]
+    public void Md5IsComputedInZ64OrderForEveryByteOrder(RomByteOrder order)
+    {
+        using var t = new TempDir();
+        var be = new byte[200_004];
+        Header(0x635A2BFF, 0x8B022326, "SUPER MARIO 64", 'E').CopyTo(be, 0);
+        new Random(7).NextBytes(be.AsSpan(0x40));
+        var data = (byte[])be.Clone();
+        for (int i = 0; i < data.Length; i += 4)
+        {
+            if (order == RomByteOrder.ByteSwapped) { (data[i], data[i + 1], data[i + 2], data[i + 3]) = (be[i + 1], be[i], be[i + 3], be[i + 2]); }
+            if (order == RomByteOrder.LittleEndian) { (data[i], data[i + 1], data[i + 2], data[i + 3]) = (be[i + 3], be[i + 2], be[i + 1], be[i]); }
+        }
+        File.WriteAllBytes(t.File("a.z64"), be);
+        File.WriteAllBytes(t.File("b.rom"), data);
+        var expected = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(be)).ToLowerInvariant();
+        Assert.Equal(expected, RomHeader.Md5BigEndian(t.File("a.z64")));
+        Assert.Equal(expected, RomHeader.Md5BigEndian(t.File("b.rom")));
+    }
+
     [Fact]
     public void RejectsNonRom()
     {

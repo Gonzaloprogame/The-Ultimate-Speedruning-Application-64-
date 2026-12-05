@@ -9,6 +9,8 @@ public sealed record GameRegion
     public string Name { get; init; } = "";
     public uint? RomCrc1 { get; init; }
     public uint? RomCrc2 { get; init; }
+    /// <summary>MD5 of the clean dump in .z64 byte order (when a trusted source lists one).</summary>
+    public string? RomMd5 { get; init; }
 }
 
 public sealed record GameCategory

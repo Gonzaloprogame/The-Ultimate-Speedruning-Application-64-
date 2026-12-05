@@ -35,6 +35,42 @@ public sealed record RomHeader(string Path, RomByteOrder ByteOrder, uint Crc1, u
         return new RomHeader(path, order, U32(0x10), U32(0x14), name, (char)be[0x3E], size);
     }
 
+    /// <summary>
+    /// MD5 of the ROM in big-endian (.z64) byte order, whatever the file's order. Checksum lists such as the one in
+    /// wermi's emulator guide are given for .z64 files ("….n64 or .v64 files will have different checksums").
+    /// </summary>
+    public static string Md5BigEndian(string path)
+    {
+        using var fs = File.OpenRead(path);
+        var first = new byte[4];
+        if (fs.Read(first, 0, 4) != 4) throw new InvalidDataException("File too small to be an N64 ROM");
+        var order = (first[0], first[1], first[2], first[3]) switch
+        {
+            (0x80, 0x37, 0x12, 0x40) => RomByteOrder.BigEndian,
+            (0x37, 0x80, 0x40, 0x12) => RomByteOrder.ByteSwapped,
+            (0x40, 0x12, 0x37, 0x80) => RomByteOrder.LittleEndian,
+            _ => throw new InvalidDataException("Unknown ROM format (not a .z64/.v64/.n64 N64 ROM)"),
+        };
+        fs.Position = 0;
+        using var md5 = System.Security.Cryptography.MD5.Create();
+        var buf = new byte[1 << 16];
+        int n;
+        while ((n = ReadFull(fs, buf)) > 0)
+        {
+            var chunk = order == RomByteOrder.BigEndian ? buf : ToBigEndian(buf, order);
+            md5.TransformBlock(chunk, 0, n, null, 0);
+        }
+        md5.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+        return Convert.ToHexString(md5.Hash!).ToLowerInvariant();
+    }
+
+    private static int ReadFull(Stream s, byte[] buf)
+    {
+        int total = 0, n;
+        while (total < buf.Length && (n = s.Read(buf, total, buf.Length - total)) > 0) total += n;
+        return total;
+    }
+
     private static byte[] ToBigEndian(byte[] src, RomByteOrder order)
     {
         var d = (byte[])src.Clone();
