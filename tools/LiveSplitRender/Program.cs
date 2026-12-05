@@ -27,9 +27,16 @@ internal static class Program
         public void Invalidate(float x, float y, float width, float height) { }
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadLibrary(string path);
+
     private static int Main(string[] args)
     {
         ComponentManager.BasePath = AppDomain.CurrentDomain.BaseDirectory;
+        // TimerForm calls LiveSplitCoreFactory.LoadLiveSplitCore() at startup: the native livesplit-core (used to open
+        // .lss files) lives in x86\ or x64\ next to LiveSplit.exe.
+        var core = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Environment.Is64BitProcess ? "x64" : "x86", "livesplit_core.dll");
+        if (LoadLibrary(core) == IntPtr.Zero) throw new DllNotFoundException("Unable to load " + core);
         // TimerForm loads these at startup; StandardSettingsFactory reads them.
         ComponentManager.RaceProviderFactories = ComponentManager.LoadAllFactories<IRaceProviderFactory>();
         Directory.CreateDirectory(args[1]);
