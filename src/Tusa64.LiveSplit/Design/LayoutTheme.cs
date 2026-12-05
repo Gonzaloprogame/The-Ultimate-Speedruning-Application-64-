@@ -1,7 +1,7 @@
 namespace Tusa64.LiveSplit.Design;
 
 /// <summary>LiveSplit's layout-level background (BackgroundType enum of LiveSplit 1.8.37).</summary>
-public enum LayoutBackground { SolidColor, VerticalGradient, HorizontalGradient }
+public enum LayoutBackground { SolidColor, VerticalGradient, HorizontalGradient, Image }
 
 /// <summary>Component background gradients ("Plain", "Vertical", "Horizontal"; Splits also has "Alternating").</summary>
 public enum ComponentGradient { Plain, Vertical, Horizontal, Alternating }
@@ -49,10 +49,33 @@ public sealed record LayoutTheme
     public Rgb Info2 { get; init; }
     public ComponentGradient InfoGradient { get; init; } = ComponentGradient.Vertical;
 
-    // Fonts (family names; sizes follow LiveSplit's defaults).
+    // Fonts (family names; the default sizes are LiveSplit's own: 16 px text and times, 43.75 px timer).
     public string TextFont { get; init; } = "Segoe UI";
     public string TimesFont { get; init; } = "Segoe UI";
     public string TimerFont { get; init; } = "Century Gothic";
+    public float TextSize { get; init; } = 16f;
+    public float TimesSize { get; init; } = 16f;
+    public float TimerSize { get; init; } = 43.75f;
+    public FontWeightStyle TimesStyle { get; init; } = FontWeightStyle.Bold;
+    public FontWeightStyle TimerStyle { get; init; } = FontWeightStyle.Bold;
+
+    /// <summary>Own font for the Title component (OverrideTitleFont); null = the text font.</summary>
+    public string? TitleFont { get; init; }
+    public float TitleSize { get; init; } = 16f;
+    /// <summary>Own colour for the game and category names (OverrideTitleColor); null = the text colour.</summary>
+    public Rgb? TitleText { get; init; }
+
+    /// <summary>Layout background picture (PNG) for <see cref="LayoutBackground.Image"/>; LiveSplit stretches it to the window.</summary>
+    public byte[]? BackgroundImagePng { get; init; }
+    public float ImageOpacity { get; init; } = 1f;
+
+    // Split icons and text effects.
+    public float IconSize { get; init; } = 24f;
+    public bool IconShadows { get; init; } = true;
+    public bool DropShadows { get; init; } = true;
+    /// <summary>LiveSplit's own split-name abbreviations ("Bowser in the Dark World" → shorter forms) when a name does not fit.</summary>
+    public bool AutoAbbreviations { get; init; }
+    public Rgb TimerColor { get; init; } = new(170, 170, 170);
 
     // Proportions.
     public float SplitHeight { get; init; } = 3.6f;

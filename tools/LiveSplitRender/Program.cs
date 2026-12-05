@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using LiveSplit.Model;
 using LiveSplit.Model.Comparisons;
+using LiveSplit.Model.RunFactories;
 using LiveSplit.Options.SettingsFactories;
 using LiveSplit.UI;
 using LiveSplit.UI.Components;
@@ -15,6 +16,9 @@ using LiveSplit.UI.LayoutFactories;
 // Usage: LiveSplitRender.exe <folder with .lsl files> <output folder>
 // For each layout: loads it with LiveSplit's own XMLLayoutFactory (exactly what "Open Layout" does), simulates a run in
 // progress (two splits done against a PB) and paints it the way TimerForm.PaintForm does. Fails if any layout does not load.
+// A .lss with the same name next to a layout is opened with LiveSplit's StandardFormatsRunFactory ("Open Splits") and
+// its game and segment icons are used; every icon must load. Layouts whose name starts with "Pixel" must get their
+// pixel fonts (no silent fallback to another font).
 internal static class Program
 {
     private sealed class Invalidator : IInvalidator
@@ -69,6 +73,25 @@ internal static class Program
         }
         run.FixSplits();
 
+        var splitsPath = Path.ChangeExtension(layoutPath, ".lss");
+        if (File.Exists(splitsPath))
+        {
+            IRun loaded;
+            using (var stream = File.OpenRead(splitsPath))
+                loaded = new StandardFormatsRunFactory(stream, splitsPath).Create(new StandardComparisonGeneratorsFactory());
+            if (loaded.GameIcon == null) throw new Exception("GameIcon did not load from " + Path.GetFileName(splitsPath));
+            if (loaded.Count != run.Count) throw new Exception($"{Path.GetFileName(splitsPath)} has {loaded.Count} segments, expected {run.Count}");
+            run.GameIcon = loaded.GameIcon;
+            for (int i = 0; i < run.Count; i++)
+            {
+                if (loaded[i].Icon == null) throw new Exception($"Icon of '{loaded[i].Name}' did not load");
+                if (loaded[i].Name != run[i].Name) throw new Exception($"Segment {i} is '{loaded[i].Name}', expected '{run[i].Name}'");
+                run[i].Icon = loaded[i].Icon;
+            }
+            Console.WriteLine($"     {Path.GetFileName(splitsPath)}: game icon {loaded.GameIcon.Width}x{loaded.GameIcon.Height}, " +
+                string.Join(", ", loaded.Select(x => $"{x.Name} {x.Icon.Width}x{x.Icon.Height}")));
+        }
+
         var settings = new StandardSettingsFactory().Create();
         var form = new System.Windows.Forms.Form();
         var state = new LiveSplitState(run, form, null, null, settings);
@@ -79,6 +102,17 @@ internal static class Program
         state.LayoutSettings = layout.Settings;
         state.CurrentComparison = Run.PersonalBestComparisonName;
         state.CurrentTimingMethod = TimingMethod.RealTime;
+
+        var ls = layout.Settings;
+        Console.WriteLine($"     fonts: text {ls.TextFont.Name} {ls.TextFont.Size}, times {ls.TimesFont.Name} {ls.TimesFont.Size}, timer {ls.TimerFont.Name} {ls.TimerFont.Size}; background {ls.BackgroundType}" +
+            (ls.BackgroundImage != null ? $" {ls.BackgroundImage.Width}x{ls.BackgroundImage.Height}" : ""));
+        if (Path.GetFileName(layoutPath).StartsWith("Pixel"))
+        {
+            foreach (var family in new[] { "VT323", "Press Start 2P" })
+                using (new FontFamily(family)) { } // throws if the font is not installed
+            if (ls.TextFont.Name != "VT323" || ls.TimerFont.Name != "VT323") throw new Exception("Pixel fonts were replaced by " + ls.TextFont.Name);
+            if (ls.BackgroundImage == null) throw new Exception("Background image did not load");
+        }
 
         // A run in progress: first split ahead, second behind, now on the next segment.
         var model = new TimerModel { CurrentState = state };
@@ -99,10 +133,13 @@ internal static class Program
             using var g = Graphics.FromImage(bmp);
             g.ScaleTransform(2, 2);
             var s = layout.Settings;
-            using (var brush = new LinearGradientBrush(new PointF(0, 0),
-                       s.BackgroundType == LiveSplit.Options.BackgroundType.HorizontalGradient ? new PointF(width, 0) : new PointF(0, height),
-                       s.BackgroundColor, s.BackgroundType == LiveSplit.Options.BackgroundType.SolidColor ? s.BackgroundColor : s.BackgroundColor2))
-                g.FillRectangle(brush, 0, 0, width, height);
+            if (s.BackgroundType == LiveSplit.Options.BackgroundType.Image && s.BackgroundImage != null)
+                DrawBackgroundImage(g, s.BackgroundImage, s.ImageOpacity, width, height);
+            else
+                using (var brush = new LinearGradientBrush(new PointF(0, 0),
+                           s.BackgroundType == LiveSplit.Options.BackgroundType.HorizontalGradient ? new PointF(width, 0) : new PointF(0, height),
+                           s.BackgroundColor, s.BackgroundType == LiveSplit.Options.BackgroundType.SolidColor ? s.BackgroundColor : s.BackgroundColor2))
+                    g.FillRectangle(brush, 0, 0, width, height);
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
             g.CompositingQuality = CompositingQuality.GammaCorrected;
             g.InterpolationMode = InterpolationMode.Bilinear;
@@ -119,5 +156,33 @@ internal static class Program
         bmp.Save(pngPath, ImageFormat.Png);
         var heights = string.Join(", ", layout.Components.Select(c => $"{c.ComponentName} {c.VerticalHeight:0.#}"));
         Console.WriteLine($"     {width}x{height}, {names.Length} segments, content height {renderer.OverallSize:0.#} (scale {height / renderer.OverallSize:0.00}): {heights}");
+    }
+
+    /// <summary>
+    /// TimerForm.CreateBakedBackground (LiveSplit 1.8.37): the picture is baked once at the window size (crop to the
+    /// window's aspect ratio, bicubic, opacity via a colour matrix) and then copied 1:1. The bake is copied here with
+    /// nearest neighbour, so the ×2 render shows what a 100 % DPI window shows, only bigger.
+    /// </summary>
+    private static void DrawBackgroundImage(Graphics g, Image image, float opacity, int width, int height)
+    {
+        float croppedWidth = image.Width, croppedHeight = image.Height;
+        if (image.Width / (float)image.Height > width / (float)height) croppedWidth = image.Height * (width / (float)height);
+        else croppedHeight = image.Width * (height / (float)width);
+        using var baked = new Bitmap(width, height, image.PixelFormat);
+        using (var bg = Graphics.FromImage(baked))
+        {
+            var attributes = new ImageAttributes();
+            attributes.SetColorMatrix(new ColorMatrix { Matrix33 = opacity }, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+            bg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            bg.DrawImage(image, new Rectangle(0, 0, width, height), (image.Width - croppedWidth) / 2, (image.Height - croppedHeight) / 2,
+                croppedWidth, croppedHeight, GraphicsUnit.Pixel, attributes);
+        }
+        var oldMode = g.InterpolationMode;
+        var oldOffset = g.PixelOffsetMode;
+        g.InterpolationMode = InterpolationMode.NearestNeighbor;
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+        g.DrawImage(baked, 0, 0, width, height);
+        g.InterpolationMode = oldMode;
+        g.PixelOffsetMode = oldOffset;
     }
 }

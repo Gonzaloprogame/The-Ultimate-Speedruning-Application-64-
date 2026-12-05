@@ -16,13 +16,23 @@ namespace Tusa64.LiveSplit.Design;
 /// </summary>
 public static class LayoutWriter
 {
-    // LiveSplit's default sizes (DefaultLayout.lsl): times/text 16 px, timer 43.75 px.
-    public const float TextSize = 16f;
-    public const float TimerSize = 43.75f;
+    /// <summary>
+    /// Line height of a font relative to its pixel size, as GDI+ measures it (cell ascent + descent over the em):
+    /// Segoe UI-like fonts ≈ 1.33; the bundled pixel fonts have ascent + descent = 1 em (Press Start 2P 1000 + 0,
+    /// VT323 800 + 200, from their hhea tables).
+    /// </summary>
+    public static float LineFactor(string font) => font switch
+    {
+        "Press Start 2P" or "VT323" => 1.0f,
+        _ => 1.33f,
+    };
 
     public static float EstimatedHeight(LayoutTheme t, LayoutSpec s)
     {
-        float title = s.SingleLineTitle ? TextSize * 1.33f * 1.7f : TextSize * 1.33f * 1.7f * 1.45f;
+        string titleFont = t.TitleFont ?? t.TextFont;
+        float titleSize = t.TitleFont is null ? t.TextSize : t.TitleSize;
+        float line = titleSize * LineFactor(titleFont) * 1.7f;
+        float title = s.SingleLineTitle ? line : line * 1.45f;
         float splits = s.Rows * (26 + t.SplitHeight); // 25 + SplitHeight per row plus its 1 px separator (measured with LiveSplit 1.8.37)
         int info = (s.ShowPreviousSegment ? 1 : 0) + (s.ShowSumOfBest ? 1 : 0) + (s.ShowBestPossibleTime ? 1 : 0);
         return title + splits + t.TimerHeight + info * 31;
@@ -81,16 +91,19 @@ public static class LayoutWriter
         C("PausedColor", t.Paused),
         C("TextOutlineColor", new Rgb(0, 0, 0, 0)),
         C("ShadowsColor", t.Shadows),
-        Font("TimesFont", new LiveSplitFont(t.TimesFont, TextSize, FontWeightStyle.Bold)),
-        Font("TimerFont", new LiveSplitFont(t.TimerFont, TimerSize, FontWeightStyle.Bold)),
-        Font("TextFont", new LiveSplitFont(t.TextFont, TextSize)),
+        Font("TimesFont", new LiveSplitFont(t.TimesFont, t.TimesSize, t.TimesStyle)),
+        Font("TimerFont", new LiveSplitFont(t.TimerFont, t.TimerSize, t.TimerStyle)),
+        Font("TextFont", new LiveSplitFont(t.TextFont, t.TextSize)),
         B("AlwaysOnTop", s.AlwaysOnTop),
         B("ShowBestSegments", true),
         B("AntiAliasing", true),
-        B("DropShadows", true),
-        new XElement("BackgroundType", t.BackgroundType.ToString()),
-        new XElement("BackgroundImage"),
-        F("ImageOpacity", 1f),
+        B("DropShadows", t.DropShadows),
+        new XElement("BackgroundType", t.BackgroundImagePng is null && t.BackgroundType == LayoutBackground.Image
+            ? LayoutBackground.VerticalGradient.ToString() : t.BackgroundType.ToString()),
+        t.BackgroundImagePng is null
+            ? new XElement("BackgroundImage")
+            : new XElement("BackgroundImage", new XCData(LiveSplitImage.ToBase64(t.BackgroundImagePng))),
+        F("ImageOpacity", t.ImageOpacity),
         F("ImageBlur", 0f),
         F("Opacity", 1f),
         B("MousePassThroughWhileRunning", false));
@@ -101,11 +114,11 @@ public static class LayoutWriter
         B("ShowCategoryName", true),
         B("ShowAttemptCount", true),
         B("ShowFinishedRunsCount", false),
-        B("OverrideTitleFont", false),
-        B("OverrideTitleColor", false),
-        Font("TitleFont", new LiveSplitFont(t.TextFont, TextSize)),
+        B("OverrideTitleFont", t.TitleFont is not null),
+        B("OverrideTitleColor", t.TitleText is not null),
+        Font("TitleFont", t.TitleFont is null ? new LiveSplitFont(t.TextFont, t.TextSize) : new LiveSplitFont(t.TitleFont, t.TitleSize)),
         B("SingleLine", s.SingleLineTitle),
-        C("TitleColor", t.Text),
+        C("TitleColor", t.TitleText ?? t.Text),
         C("BackgroundColor", t.Title1),
         C("BackgroundColor2", t.Title2),
         new XElement("BackgroundGradient", Gradient(t.TitleGradient)),
@@ -126,7 +139,7 @@ public static class LayoutWriter
         B("AlwaysShowLastSplit", true),
         F("SplitWidth", 20f),
         new XElement("SplitTimesAccuracy", "Seconds"),
-        B("AutomaticAbbreviations", false),
+        B("AutomaticAbbreviations", t.AutoAbbreviations),
         C("BeforeNamesColor", t.Text),
         C("CurrentNamesColor", t.Text),
         C("AfterNamesColor", t.Text),
@@ -137,8 +150,8 @@ public static class LayoutWriter
         B("OverrideTimesColor", false),
         B("ShowBlankSplits", false),
         B("LockLastSplit", true),
-        F("IconSize", 24f),
-        B("IconShadows", true),
+        F("IconSize", t.IconSize),
+        B("IconShadows", t.IconShadows),
         F("SplitHeight", t.SplitHeight),
         new XElement("CurrentSplitGradient", "Vertical"),
         C("BackgroundColor", t.Splits1),
@@ -170,7 +183,7 @@ public static class LayoutWriter
         new XElement("TimerFormat", "1.23"),
         B("OverrideSplitColors", false),
         B("ShowGradient", true),
-        C("TimerColor", new Rgb(170, 170, 170)),
+        C("TimerColor", t.TimerColor),
         C("BackgroundColor", t.Timer1),
         C("BackgroundColor2", t.Timer2),
         new XElement("BackgroundGradient", Gradient(t.TimerGradient)),

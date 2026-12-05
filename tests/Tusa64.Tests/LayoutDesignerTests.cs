@@ -121,5 +121,20 @@ public class LayoutDesignerTests
         var seeded = LayoutDesigner.Design(new DesignRequest { Seeds = new[] { new Rgb(0xC6, 0x28, 0x28) }, Count = 1, RandomSeed = 5 })[0];
         LayoutWriter.Save(seeded, Sm64_16 with { CategoryName = "70 Star", Segments = new[] { "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Bowser in the Sky" }, ShowBestPossibleTime = true },
             Path.Combine(dir, "70 Star - " + seeded.Name + ".lsl"));
+
+        // The pixel layout, with a splits file next to it carrying the pixel icons (the renderer loads it with LiveSplit's own parser).
+        foreach (var (category, segments) in new[]
+        {
+            ("16 Star", new[] { "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" }),
+            ("120 Star", new[] { "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Tippy", "Bowser in the Sky" }),
+        })
+        {
+            var spec = Sm64_16 with { CategoryName = category, Segments = segments };
+            var name = Path.Combine(dir, "Pixel - " + category);
+            LayoutWriter.Save(PixelLayout.Theme(spec), spec, name + ".lsl");
+            var splits = SplitsFile.Create("Super Mario 64", category, segments);
+            PixelLayout.ApplyIcons(splits, replaceOtherIcons: false);
+            SplitsFile.Save(splits, name + ".lss");
+        }
     }
 }

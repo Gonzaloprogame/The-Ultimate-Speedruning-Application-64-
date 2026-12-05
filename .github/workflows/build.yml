@@ -47,6 +47,16 @@ jobs:
         shell: pwsh
         run: |
           $out = Join-Path $PWD 'screenshots\layouts'
+          # The pixel fonts shipped in data/fonts, installed the way Windows does it (Fonts folder + registry + AddFontResource
+          # for the running session), so LiveSplit's GDI+ can find them like on a PC where the user installed them.
+          Add-Type -Namespace Win32 -Name Gdi -MemberDefinition '[DllImport("gdi32.dll", CharSet = CharSet.Unicode)] public static extern int AddFontResource(string file);'
+          foreach ($f in Get-ChildItem data/fonts -Filter *.ttf) {
+            $dest = Join-Path "$env:WINDIR\Fonts" $f.Name
+            Copy-Item $f.FullName $dest -Force
+            $family = if ($f.Name -like 'VT323*') { 'VT323 (TrueType)' } else { 'Press Start 2P (TrueType)' }
+            New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts' -Name $family -Value $f.Name -PropertyType String -Force | Out-Null
+            if ([Win32.Gdi]::AddFontResource($dest) -eq 0) { throw "AddFontResource failed for $($f.Name)" }
+          }
           foreach ($tag in @('1.8.37', 'latest')) {
             $dir = Join-Path $env:RUNNER_TEMP "livesplit-$tag"
             if ($tag -eq 'latest') { gh release download --repo LiveSplit/LiveSplit --pattern 'LiveSplit_*.zip' --dir $dir }

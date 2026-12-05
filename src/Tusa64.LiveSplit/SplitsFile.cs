@@ -202,6 +202,61 @@ public static class SplitsFile
         doc.Save(path);
     }
 
+    /// <summary>What <see cref="SetIcons"/> would do (or did) to a splits file.</summary>
+    public sealed record IconChanges(int SegmentIconsSet, int SegmentIconsKept, bool GameIconSet, bool GameIconKept)
+    {
+        public bool Any => SegmentIconsSet > 0 || GameIconSet;
+    }
+
+    /// <summary>
+    /// Puts icons (PNG) on the segments and the game, as LiveSplit stores them (<see cref="Design.LiveSplitImage"/>,
+    /// base64 in CDATA). An icon that is already there is only replaced when <paramref name="mayReplace"/> says so for
+    /// its current text (e.g. it is one TUSA64 wrote itself); times and everything else are untouched.
+    /// </summary>
+    public static IconChanges SetIcons(XDocument doc, Func<string, byte[]?> segmentIcon, byte[]? gameIcon,
+        Func<string, bool> mayReplace)
+    {
+        var run = doc.Root ?? throw new InvalidDataException("Empty splits file");
+        int set = 0, kept = 0;
+        bool gameSet = false, gameKept = false;
+
+        if (gameIcon is not null)
+        {
+            var el = run.Element("GameIcon");
+            if (el is null)
+            {
+                el = new XElement("GameIcon");
+                run.AddFirst(el);
+            }
+            if (Place(el, gameIcon)) gameSet = true; else gameKept = true;
+        }
+
+        foreach (var segment in run.Element("Segments")?.Elements("Segment") ?? Enumerable.Empty<XElement>())
+        {
+            var png = segmentIcon((string?)segment.Element("Name") ?? "");
+            if (png is null) continue;
+            var el = segment.Element("Icon");
+            if (el is null)
+            {
+                el = new XElement("Icon");
+                (segment.Element("Name") ?? (XNode?)null)?.AddAfterSelf(el);
+                if (el.Parent is null) segment.AddFirst(el);
+            }
+            if (Place(el, png)) set++; else kept++;
+        }
+        return new IconChanges(set, kept, gameSet, gameKept);
+
+        bool Place(XElement el, byte[] png)
+        {
+            var current = el.Value.Trim();
+            var wanted = Design.LiveSplitImage.ToBase64(png);
+            if (current == wanted) return false;
+            if (current.Length > 0 && !mayReplace(current)) return false;
+            el.ReplaceNodes(new XCData(wanted));
+            return true;
+        }
+    }
+
     public static void SetLayoutPath(string path, string layoutPath)
     {
         var doc = XDocument.Load(path);
