@@ -53,10 +53,37 @@ public static class Project64Installation
             else if (Version.TryParse(fvi.ProductVersion?.Split(' ', '-')[0], out var pv)) v = pv;
         }
         catch { }
+        v ??= IdentifyByHash(exe);
         var flavor = FlavorFor(v);
         // A Config\Project64.cfg next to an unknown-version exe means 2.x or later.
         if (flavor == Project64Flavor.Unknown && File.Exists(Path.Combine(dir, "Config", "Project64.cfg"))) flavor = Project64Flavor.V3;
         return new Project64Install(dir, exe, v, flavor);
+    }
+
+    /// <summary>
+    /// Executables without a version resource, identified by SHA-256. Project64 1.6's Project64.exe is packed with
+    /// ASPack and has no VERSIONINFO, so FileVersionInfo returns nothing for it.
+    /// </summary>
+    public static IReadOnlyDictionary<string, Version> KnownExecutables { get; } = new Dictionary<string, Version>(StringComparer.OrdinalIgnoreCase)
+    {
+        // Project64 1.6 (193,536 bytes, 2005-04-01): byte-identical in wermi's build v7 (the package the official SM64
+        // emulator guide links) and in the 1.6 release archived at archive.org ("project-64-1.6"). Checked in CI.
+        ["8d7d373d024206f7513721b320ef3359b885aa6ea73dc2c14b3a42f0c099be2b"] = new Version(1, 6, 0, 0),
+    };
+
+    public static Version? IdentifyByHash(string exePath)
+    {
+        try
+        {
+            var info = new FileInfo(exePath);
+            if (!info.Exists || info.Length > 64 * 1024 * 1024) return null;
+            using var stream = info.OpenRead();
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var hash = Convert.ToHexString(sha.ComputeHash(stream));
+            return KnownExecutables.TryGetValue(hash, out var version) ? version : null;
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
     public static IReadOnlyList<Project64Install> Detect(IEnumerable<string>? extra = null)

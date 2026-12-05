@@ -42,4 +42,23 @@ public class Project64LaunchTests
         Assert.False(Project64Installation.IsUnderProgramFiles("/emus/Project64 1.6", roots));
         Assert.False(Project64Installation.IsUnderProgramFiles("/pf86x/Project64", roots));
     }
+
+    [Fact]
+    public void Project64_16WithoutVersionResourceIsIdentifiedByItsHash()
+    {
+        // The real 1.6 exe (ASPack, no VERSIONINFO) is checked in CI; here: the table and an unknown file.
+        var v16 = Project64Installation.KnownExecutables["8D7D373D024206F7513721B320EF3359B885AA6EA73DC2C14B3A42F0C099BE2B"];
+        Assert.True(Project64v16.Applies(Install(v16)));
+
+        var dir = Path.Combine(Path.GetTempPath(), "tusa64-pj-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "Project64.exe"), new byte[] { 0x4D, 0x5A, 1, 2, 3 });
+            var install = Project64Installation.FromDirectory(dir)!;
+            Assert.Null(install.Version);
+            Assert.False(Project64v16.Applies(install));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }
