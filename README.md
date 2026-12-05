@@ -77,7 +77,7 @@ Un botón crea el layout, lo asigna al perfil y pone los iconos en tus splits (c
     <td width="50%"><img src="docs/images/screenshots/08-controles.png" alt="Controles"></td>
   </tr>
   <tr>
-    <td><b>AutoStop</b> — vigilancia en vivo, modo simulación, <i>Probar AutoStop con mi Project64</i> y simulador de escenarios contra el detector real (finales válidos, casi-finales, versión equivocada, emulador cerrado…).</td>
+    <td><b>AutoStop</b> — vigilancia en vivo, modo simulación, <i>Probar AutoStop con mi Project64</i>, <i>Comprobar con mi partida</i> (lectura en vivo de nivel, estrellas y acción) y simulador de escenarios contra el detector real (finales válidos, casi-finales, versión equivocada, emulador cerrado…).</td>
     <td><b>Controles</b> — plantillas N64, <i>pulsa para asignar</i>, rango y zona muerta, prueba en tiempo real con la misma matemática que el plugin de Project64.</td>
   </tr>
   <tr>
@@ -146,7 +146,7 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 
 ## ⚠️ Limitaciones conocidas
 
-* **SM64 Shindou y PAL**: sus direcciones están verificadas con varias fuentes y con simulaciones, pero aún no se han probado en una partida real con esas ROMs. Usa el modo simulación y confirma el primer final.
+* **SM64 Shindou y PAL**: sus direcciones están verificadas con varias fuentes y con simulaciones, pero aún no se han probado en una partida real con esas ROMs. Usa *Comprobar con mi partida* (página AutoStop) y el modo simulación, y confirma el primer final. Si juegas una de esas versiones, el informe de *Comprobar con mi partida* ayuda a confirmarlas.
 * **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador. Cada build de la CI lo prueba con **Project64 1.6 real** y LiveSplit real, usando una ROM de prueba propia (sin código de Nintendo), en las cuatro versiones de SM64. En tu PC, *Probar AutoStop con mi Project64* hace la misma comprobación con tu Project64. Aun así, usa el **modo simulación** la primera vez.
 * **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen sus parámetros reales (rango, zona muerta, rango N64).
 * **Layouts generados**: usan los componentes estándar de LiveSplit (título, splits, timer y filas de información). Para componentes de terceros, importa tu propio layout.

@@ -88,6 +88,52 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Comprobar con mi partida"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Text="Con tu SM64 abierto en Project64, muestra en vivo lo que AutoStop lee (solo lectura): versión, nivel, estrellas y acción de Mario. Compáralo con el juego. Especialmente útil con Shindou y PAL, que aún no se han probado en partidas reales."/>
+                        <WrapPanel>
+                            <Button Content="Empezar a leer" Style="{StaticResource Primary}" Command="{Binding StartLiveCommand}"
+                                    Visibility="{Binding LiveRunning, Converter={StaticResource InvBoolToVis}}"/>
+                            <Button Content="Detener" Command="{Binding StopLiveCommand}"
+                                    Visibility="{Binding LiveRunning, Converter={StaticResource BoolToVis}}"/>
+                            <Button Content="Empezar de cero" Command="{Binding ResetLiveCommand}"
+                                    Visibility="{Binding LiveRunning, Converter={StaticResource BoolToVis}}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding LiveStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Versión" Style="{StaticResource Muted}" Margin="0,0,12,2"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding LiveVersion}" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Row="1" Text="Nivel" Style="{StaticResource Muted}" Margin="0,0,12,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LiveLevel}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="2" Text="Estrellas" Style="{StaticResource Muted}" Margin="0,0,12,2"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LiveStars}" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Row="3" Text="Acción" Style="{StaticResource Muted}" Margin="0,0,12,2"/>
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LiveAction}" Style="{StaticResource Mono}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <TextBlock Text="{Binding LiveSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding LiveVerdict}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                        <CheckBox IsChecked="{Binding ConfirmStars}">
+                            <TextBlock TextWrapping="Wrap" Text="El número de estrellas coincide con el del juego"/>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding ConfirmLevels}">
+                            <TextBlock TextWrapping="Wrap" Text="Al entrar en un cuadro o salir del castillo, el nivel cambia al correcto"/>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding ConfirmActions}">
+                            <TextBlock TextWrapping="Wrap" Text="La acción cambia al moverte (ACT_IDLE quieto, ACT_JUMP al saltar, ACT_WALKING al andar)"/>
+                        </CheckBox>
+                        <Button Content="Copiar informe" Command="{Binding CopyLiveReportCommand}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                ToolTip="Texto con la versión, las lecturas y tus comprobaciones, sin rutas ni datos personales"/>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="Simulación"/>

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Tusa64.AutoStop.Engine;
 using Tusa64.AutoStop.Simulation;
 using Tusa64.Core.Logging;
+using Tusa64.Games.SuperMario64;
 using Tusa64.LiveSplit;
 using Tusa64.Project64;
 using Tusa64.Services;
@@ -51,6 +52,25 @@ public sealed partial class AutoStopViewModel : PageViewModel
     [ObservableProperty] private string selfTestTarget = "";
     public ObservableCollection<SelfTestStepItem> SelfTestSteps { get; } = new();
 
+    // "Comprobar con mi partida" (LiveGameReader).
+    private LiveGameReader? _reader;
+    private LiveReading? _lastReading;
+    [ObservableProperty] private bool liveRunning;
+    [ObservableProperty] private string liveStatus = "Detenido.";
+    [ObservableProperty] private string liveVersion = "—";
+    [ObservableProperty] private string liveLevel = "—";
+    [ObservableProperty] private string liveStars = "—";
+    [ObservableProperty] private string liveAction = "—";
+    [ObservableProperty] private string liveSummary = "";
+    [ObservableProperty] private string liveVerdict = "";
+    [ObservableProperty] private bool confirmStars;
+    [ObservableProperty] private bool confirmLevels;
+    [ObservableProperty] private bool confirmActions;
+
+    public const string ConfirmStarsText = "El número de estrellas coincide con el del juego";
+    public const string ConfirmLevelsText = "Al entrar en un cuadro o salir del castillo, el nivel cambia al correcto";
+    public const string ConfirmActionsText = "La acción cambia al moverte (ACT_IDLE quieto, ACT_JUMP al saltar, ACT_WALKING al andar)";
+
     public override void OnShown()
     {
         LoadProfileSettings();
@@ -59,6 +79,12 @@ public sealed partial class AutoStopViewModel : PageViewModel
         SelfTestTarget = pj is null ? "Project64: sin elegir (página Project64)." : $"Project64 {pj.DisplayVersion} en {pj.Directory}";
         Running = State.Session.Engine is not null;
         if (State.Session.Engine is { } e) OnSnapshot(e.Snapshot);
+    }
+
+    /// <summary>The live reading only runs while this page is open.</summary>
+    public override void OnHidden()
+    {
+        if (LiveRunning) _ = StopLiveAsync();
     }
 
     private void OnSnapshot(EngineSnapshot s)
@@ -187,6 +213,65 @@ public sealed partial class AutoStopViewModel : PageViewModel
             SelfTestStepStatus.Warning => "⚠",
             _ => "•",
         };
+    }
+
+    [RelayCommand]
+    private void StartLive()
+    {
+        if (!OperatingSystem.IsWindows() || LiveRunning) return;
+        _reader = new LiveGameReader(State.Host.Settings.EmulatorProcessNames, State.Log);
+        _reader.Updated += r => State.Dispatcher.BeginInvoke(() => OnLiveReading(r));
+        ConfirmStars = ConfirmLevels = ConfirmActions = false;
+        _reader.Start();
+        LiveRunning = true;
+        LiveStatus = "Buscando SM64 en Project64…";
+    }
+
+    [RelayCommand]
+    private async Task StopLiveAsync()
+    {
+        if (_reader is null) return;
+        var r = _reader;
+        _reader = null;
+        await r.StopAsync();
+        LiveRunning = false;
+        LiveStatus = "Detenido.";
+    }
+
+    [RelayCommand]
+    private void ResetLive()
+    {
+        _reader?.ResetCheck();
+        ConfirmStars = ConfirmLevels = ConfirmActions = false;
+    }
+
+    private void OnLiveReading(LiveReading r)
+    {
+        if (_reader is null) return;   // stopped meanwhile
+        _lastReading = r;
+        LiveStatus = r.Status;
+        LiveVersion = r.VersionName is null ? "—" : $"{r.VersionName} [{r.VersionId}]";
+        if (r.Sample is { } s)
+        {
+            LiveLevel = $"{Sm64Names.LevelName(s.Level)}  ({Sm64Names.LevelId(s.Level)} = {s.Level})";
+            LiveStars = s.Stars.ToString();
+            LiveAction = $"{Sm64Names.ActionName(s.Action)}  (0x{s.Action:X8})";
+        }
+        LiveSummary = $"{r.Samples} lecturas · {r.DistinctActions} acciones distintas · niveles: " +
+                      (r.LevelsSeen.Count == 0 ? "—" : string.Join(" → ", r.LevelsSeen));
+        LiveVerdict = r.Verdict;
+    }
+
+    [RelayCommand]
+    private void CopyLiveReport()
+    {
+        if (_lastReading is null) { State.Notify("Aún no hay lecturas.", NotifyLevel.Warning); return; }
+        var pj = FindProject64();
+        var text = LiveGameReader.Report(_lastReading, typeof(AutoStopViewModel).Assembly.GetName().Version?.ToString(3) ?? "?",
+            pj is null ? null : $"Project64 {pj.DisplayVersion}",
+            new[] { (ConfirmStarsText, ConfirmStars), (ConfirmLevelsText, ConfirmLevels), (ConfirmActionsText, ConfirmActions) });
+        System.Windows.Clipboard.SetText(text);
+        State.Notify("Informe copiado al portapapeles.", NotifyLevel.Success);
     }
 
     private void LoadScenarios()

@@ -77,9 +77,53 @@ catch (Exception ex)
 }
 finally { KillProject64(); }
 
+// "Comprobar con mi partida" (LiveGameReader) against the scripted test ROM in the real Project64 1.6.
+Console.WriteLine("\n=== Live reading ===");
+report.AppendLine("\n## «Comprobar con mi partida» (lectura en vivo)\n");
+try { report.AppendLine(await RunLiveReading()); }
+catch (Exception ex)
+{
+    failures++;
+    Console.WriteLine($"FAILED: {ex.Message}");
+    Screenshot(Path.Combine(outDir, "failed-live.png"));
+    report.AppendLine($"❌ {ex.Message}");
+}
+finally { KillProject64(); }
+
 File.WriteAllText(Path.Combine(outDir, "pj64-autostop.md"), report.ToString());
 Console.WriteLine("\n" + report);
 return failures == 0 ? 0 : 1;
+
+async Task<string> RunLiveReading()
+{
+    var a = Sm64Addresses.EU;
+    // The self-test before put back "pause when not active" = 1 (set on purpose to check the restore).
+    new WindowsUserRegistry().Set(Project64v16.SubKey, "Pause emulation when window is not active", RegValue.Dword(0));
+    var romPath = Path.Combine(outDir, "tusa64-live-EU.z64");
+    File.WriteAllBytes(romPath, Sm64TestRom.Build(a, Sm64TestRomMode.Scripted));
+    var install = Project64Installation.FromDirectory(pj64Dir) ?? throw new InvalidOperationException("No Project64");
+    using var proc = Project64Installation.Launch(install, romPath) ?? throw new InvalidOperationException("Project64.exe did not start");
+    LiveReading? last = null;
+    await using var reader = new LiveGameReader(new[] { "Project64" }, hub);
+    reader.Updated += r => last = r;
+    reader.Start();
+    // Two script cycles (10 s each) after the game is found.
+    var deadline = DateTime.UtcNow.AddSeconds(60);
+    while (DateTime.UtcNow < deadline && (last is null || last.Samples < 400 || last.LevelsSeen.Count < 2)) await Task.Delay(200);
+    await reader.StopAsync();
+    if (last is null || last.Samples == 0) throw new InvalidOperationException($"No readings: {last?.Status}");
+    Console.WriteLine($"{last.Samples} readings, {last.Implausible} implausible, levels {string.Join(" -> ", last.LevelsSeen)}, {last.DistinctActions} actions");
+    if (last.VersionId != a.VersionId) throw new InvalidOperationException($"Version {last.VersionId}, expected {a.VersionId}");
+    if (last.Implausible != 0) throw new InvalidOperationException($"{last.Implausible} implausible readings: {last.Verdict}");
+    foreach (var level in new[] { Sm64Names.LevelName(6), Sm64Names.LevelName(Sm64Addresses.LevelBowser3) })
+        if (!last.LevelsSeen.Contains(level)) throw new InvalidOperationException($"Level {level} never read (saw {string.Join(", ", last.LevelsSeen)})");
+    if (last.MaxStars != 16) throw new InvalidOperationException($"Max stars {last.MaxStars}, expected 16");
+    // The test ROM only has 2 actions (idle, Grand Star), so the verdict must still ask the player to move.
+    if (last.LooksRight) throw new InvalidOperationException("LooksRight with only the test ROM's two actions");
+    return $"- ✅ ROM de prueba PAL (EU) con guion en Project64 1.6: {last.Samples} lecturas, 0 imposibles; versión {last.VersionName}; " +
+           $"niveles {string.Join(" → ", last.LevelsSeen)}; {last.DistinctActions} acciones; máximo {last.MaxStars} estrellas. " +
+           "El veredicto sigue pidiendo moverse, como debe con solo dos acciones.";
+}
 
 async Task<string> RunSelfTest()
 {

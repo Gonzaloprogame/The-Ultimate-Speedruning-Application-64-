@@ -127,7 +127,7 @@ public class Sm64TestRomTests
     /// SP DMEM, PC = 0xA4000040, PI DMA from the cartridge, osMemSize written on the first DMA (Dma.c, FirstDMA).
     /// RDRAM uses the emulator's host layout (BufferRdram), like Project64.
     /// </summary>
-    private sealed class MiniN64
+    internal sealed class MiniN64
     {
         private readonly byte[] _rom;
         private readonly byte[] _dmem = new byte[0x1000];

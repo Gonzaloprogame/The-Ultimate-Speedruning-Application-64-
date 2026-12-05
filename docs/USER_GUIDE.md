@@ -72,7 +72,26 @@ La prueba usa la versión NTSC-U y la categoría 16 Star; vale para comprobar qu
 
 Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en el perfil (la firma en RAM no coincide): AutoStop no actuará.
 
-AutoStop funciona con las cuatro versiones de SM64: NTSC-U, NTSC-J, Shindou y PAL. En **Shindou y PAL** este paso es especialmente importante: sus direcciones están verificadas con varias fuentes, pero aún no se han probado en una partida real.
+AutoStop funciona con las cuatro versiones de SM64: NTSC-U, NTSC-J, Shindou y PAL. En **Shindou y PAL** este paso es especialmente importante: sus direcciones están verificadas con varias fuentes, pero aún no se han probado en una partida real. Usa también *Comprobar con mi partida*.
+
+### Comprobar con mi partida
+
+Con tu SM64 abierto en Project64, pulsa **Empezar a leer** en la página AutoStop. TUSA64 lee la memoria del juego unas 20 veces por segundo, solo lectura y con las mismas direcciones que usa AutoStop. Muestra:
+- la **versión** detectada;
+- el **nivel**, con su nombre del juego y su número;
+- las **estrellas**;
+- la **acción de Mario** (por ejemplo `ACT_IDLE` quieto, `ACT_JUMP` al saltar).
+
+Los nombres salen de la decompilación de SM64. Compara con lo que ves:
+1. ¿El número de estrellas es el del juego?
+2. Entra en un cuadro o sal del castillo: ¿cambia el nivel al correcto?
+3. Muévete: ¿cambia la acción?
+
+Marca cada casilla que se cumpla. TUSA64 comprueba además que cada lectura sea un valor posible en SM64 (nivel que existe, 0–120 estrellas, una de las 233 acciones de Mario). Con direcciones equivocadas salen valores imposibles enseguida. El veredicto se pone en ✔ con 100 lecturas válidas, al menos 5 acciones distintas y 2 niveles.
+
+*Copiar informe* copia un texto con la versión, las lecturas y tus casillas, sin rutas ni datos personales. Si juegas **Shindou o PAL**, compártelo (por ejemplo en un *issue* del repositorio): es la forma de confirmar esas versiones en partidas reales.
+
+La lectura se detiene sola al salir de la página AutoStop.
 
 ## 6. LiveSplit
 

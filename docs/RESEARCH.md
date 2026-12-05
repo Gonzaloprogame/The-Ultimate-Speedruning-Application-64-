@@ -62,6 +62,23 @@ Cada dirección tiene **al menos dos fuentes independientes**; no se ha deducido
 
 Si una firma de versión estuviera mal, el fallo es seguro: AutoStop no reconocería el juego y no actuaría, nunca pararía el timer en otra versión. Un test comprueba además que cada versión rechaza la memoria de las otras tres.
 
+### Nombres de niveles y acciones (lectura en vivo)
+
+*Comprobar con mi partida* muestra los valores con nombre. `tools/gen_sm64_names.py` genera las tablas (`Sm64Names.Generated.cs`) a partir de la decompilación (github.com/n64decomp/sm64, commit `9921382a68bb0c865e5e45eb594d9c64db59b1af`, consultada el 2026-12-05):
+
+| Dato | Archivo | Detalle |
+|---|---|---|
+| Número de nivel | `include/level_table.h` + `levels/level_defines.h` | `enum LevelNum { LEVEL_NONE, <una entrada por línea de level_defines.h>, LEVEL_COUNT }`: 0–38. Coincide con lo que ya usaba AutoStop (`LEVEL_BOWSER_3` = 34) y con el autosplitter (BitDW 17, BitFS 19, BitS 21, DDD 23). |
+| Nombre del nivel | `text/us/courses.h` | El nombre del juego para cursos y estrellas secretas. Interior/exterior/patio del castillo, peleas con Bowser y final no tienen texto de curso: se nombran por su constante. `LEVEL_NONE` y los `STUB_LEVEL` se marcan como «ningún nivel» / «sin usar»: son valores legítimos del enum (menús, intro). |
+| Acciones de Mario | `include/sm64.h` | Los 233 `#define ACT_*` que son acciones (sin `ACT_FLAG_*`, `ACT_GROUP_*` ni `ACT_ID_MASK`). Sin valores repetidos y sin `#ifdef` de versión: la misma tabla vale para US/JP/EU/Shindou. `ACT_IDLE` = `0x0C400201` y `ACT_JUMBO_STAR_CUTSCENE` = `0x00001909`, como en AutoStop. |
+
+**Criterio de «las direcciones cuadran».**
+- Cada lectura debe ser posible: nivel 0–38, 0–120 estrellas, una acción de la tabla. Leer una dirección equivocada da valores al azar, y casi nunca cumplen las tres cosas a la vez.
+- La memoria a cero (nivel 0, 0 estrellas, `ACT_UNINITIALIZED`) también es «posible». Por eso el ✔ exige además movimiento: al menos 100 lecturas, 5 acciones distintas y 2 niveles.
+- Lo que solo el jugador puede confirmar (que el contador de estrellas es el suyo) va en casillas.
+
+La CI lo comprueba con la ROM de prueba PAL con guion en Project64 1.6 real: 0 lecturas imposibles, niveles y estrellas correctos. Al ver solo dos acciones, el veredicto sigue pidiendo moverse, como debe.
+
 ## Localización de la RAM de la N64 en el proceso del emulador
 
 En lugar de depender de direcciones internas de una versión concreta de Project64, TUSA64:
