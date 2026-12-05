@@ -353,8 +353,7 @@ public sealed partial class ControlsViewModel : PageViewModel
         {
             Dialogs.Error("Exportar para Project64 1.6",
                 "Este perfil no se puede guardar como .jsf:\n\n• " + string.Join("\n• ", result.Problems) +
-                "\n\nDe momento el .jsf solo admite teclado. No se sabe con certeza cómo guarda Jabo's DirectInput7 los botones y ejes de un mando, " +
-                "y TUSA64 no escribe un formato sin verificar. Asigna esos controles en el propio plugin de Project64 1.6.");
+                "\n\nEl .jsf de Jabo's DirectInput7 admite teclado, botones 0-31, los ejes X/Y/Z/Rx/Ry/Rz y la cruceta POV 0. Asigna esos controles a otra entrada o configúralos en el propio plugin de Project64 1.6.");
             return;
         }
         var f = Dialogs.SaveFile("Exportar para Project64 1.6 (Jabo's DirectInput7)", "Joystick Save File|*.jsf", (ProfileName ?? "mando") + JaboJsfFile.Extension);

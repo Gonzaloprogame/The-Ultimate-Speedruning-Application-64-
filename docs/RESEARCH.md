@@ -74,5 +74,21 @@ Los mandos de Nintendo cambian de distribución según el driver (Bluetooth, USB
 | El plugin de entrada por defecto de Project64 1.6 es Jabo's DirectInput7 1.6 y guarda perfiles `*.jsf` ("Joystick Save File"). | Cadenas del `Jabo_DInput.dll` 1.6.1 original (`"Joystick Save File (*.jsf)"`, `"*.jsf"`, `"rb"`, `"w+b"`); kruckenberg1.wordpress.com (2008) |
 | Un `.jsf` mide **72 bytes**, sin cabecera: 18 enteros de 32 bits little-endian en el orden de la tabla de nombres del plugin: DigitalUp, DigitalDown, DigitalLeft, DigitalRight, AnalogUp, AnalogDown, AnalogLeft, AnalogRight, A, B, Start, Z, L, R, C_Up, C_Down, C_Left, C_Right. | `a.jsf`, `b.jsf`, `z.jsf` reales de la distribución de Project64 1.6 en archive.org (item `project-64-1.6`); tabla de nombres del DLL 1.6.1 |
 | Para teclado, cada valor es el código DirectInput `DIK_*`: los archivos reales dan exactamente las teclas por defecto documentadas del plugin, y coinciden con una exportación del registro de DirectInput7 1.5 (`"DigitalUp Key"=dword:00000048` …). | archive.org; exportación .reg publicada en mgalaxy.com/forum (2015) |
-| **No verificado:** cómo se codifican botones, ejes y POV de un mando dentro de esos valores (el código del DLL 1.6/1.6.1 está empaquetado). TUSA64 solo exporta perfiles de teclado y rechaza los de mando en vez de adivinar. | — |
+| Entradas de mando: bit 16 activado (`0x10000 \| código`). Botón *n* = `0x10000 + n`. Ejes y cruceta en el orden de la tabla de etiquetas del plugin (Joy Left/Right/Up/Down, S−/+, Pov Left/Right/Up/Down, Rx−/+, Ry−/+, Rz−/+, Z−/+) en pasos de `0x10`: X− `0x100`, X+ `0x110`, Y− `0x120`, Y+ `0x130`, POV0 ←/→/↑/↓ `0x160`–`0x190`, Rx `0x1A0/0x1B0`, Ry `0x1C0/0x1D0`, Rz `0x1E0/0x1F0`, Z `0x200/0x210`. | Tres `.jsf` reales con mando guardados con el plugin 1.6 ("AJUSTES JOYSTICK.jsf" y dos perfiles "Erika's PS3 CONTROLLER" en archive.org): sus 12 valores de eje/POV corresponden a la dirección de cada casilla (p. ej. C-Arriba = Rz−, Analógico-Arriba = Pov Arriba). Orden de la tabla: código de captura y etiquetas del DLL 1.6.2 de BruceIV (desensamblado) y cadenas del DLL 1.6/1.6.1 |
+| **Interpolado, no visto en archivos reales:** Rx y Ry (entre entradas verificadas de la tabla). **Por comprobar en 1.6.1:** el eje Z aparece en archivos reales de 1.6, pero ni el DLL 1.6 ni el 1.6.1 contienen las etiquetas "Z -"/"Z +". **No soportado:** POV 1–3 y sliders (no se sabe cómo guarda su número el plugin 1.6). TUSA64 rechaza esas entradas. Rango, zona muerta y dispositivo no van en el `.jsf` (registro: `Range(%i)`, `di.DeadZone(%i)`, `di.DeviceGUID(%i)`). | Cadenas del DLL 1.6.1 |
 | Los perfiles del plugin 1.6.2 de BruceIV son otro formato (cabecera `CP_1.7.1`, 81 bytes, otro orden): TUSA64 los rechaza. | Desensamblado del `Jabo_DInput.dll` de github.com/BruceShankleIV/Project64-1.6.2 |
+
+## SM64 en Project64 1.6 — reglas de speedrun.com (consultadas el 2026-12-05)
+
+Fuente principal: reglas EMU de cada categoría (API v1 `games/o1y9wo6q/categories?embed=variables`) y la guía oficial enlazada desde ellas (wermi.neocities.org/emuguide).
+
+| Obligatorio | Texto de las reglas |
+|---|---|
+| Emulador | "The only allowed emulators are … Project64 v1.6.x (Windows), Rosalie's Mupen GUI v0.5.x+ (Windows/Linux), OpenEmu v2.x+ (Mac)". Cualquier otro está prohibido, igual que ROMs o ajustes que cambien el comportamiento original (p. ej. panorámico). |
+| Counter Factor 1 | "The Counter Factor setting should be set to 1 (Edit Game Settings > Rom Settings), by default this is set to 2" (regla desde el 22-03-2022). |
+| Limit FPS activado | "The Limit FPS setting must be toggled (System > Limit FPS)… you can accidentally toggle it off with F4" (prohibido desactivarlo desde el 21-10-2022). |
+| Save type | "The Default Save type setting should be left as 'Use First Used Save Type'". |
+| Reinicio | No se puede reiniciar con un savestate; el tiempo empieza al cargar la ROM o al pulsar F1. |
+| Vídeo | Run completa con audio, en un solo segmento, incrustable y permanente; HUD visible. |
+
+No obligatorio: plugin de gráficos/audio/RSP concreto (Jabo 1.6.1 permitido), rango o zona muerta del mando, teclado. Ya no hace falta mostrar los ajustes del emulador en el vídeo. Recomendado por la guía: memoria de 8 MB, GLideN64 sin *framebuffer emulation*, Azimer's HLE Audio, RSP "PJ64 Fixups", zona muerta ~0 %, rango con el que el stick llegue a ~80, *Real N64 Range* desactivado. Sumas de las ROM publicadas por la guía: US `.z64` MD5 `20b854b239203baf6c961b850a4a51a2`, JP `.z64` MD5 `85d61f5525af708c9f1e84dce6dc10e9`.

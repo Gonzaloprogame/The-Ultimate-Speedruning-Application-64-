@@ -8,9 +8,14 @@ namespace Tusa64.Input.Model;
 /// For keyboard inputs each value is the DirectInput scan code (DIK_*): three real files from a Project64 1.6
 /// distribution and a registry export of the same plugin decode to its documented default keys.
 ///
-/// NOT verified: how the plugin encodes gamepad buttons/axes/POVs inside these values. Only keyboard bindings are
-/// written; a profile with gamepad bindings is refused rather than guessed. Files made by BruceIV's 1.6.2 rebuild
-/// (header "CP_1.7.1", different order) are a different format and are rejected.
+/// Gamepad inputs have bit 16 set (0x10000 | x). Evidence: three real gamepad .jsf files saved with the 1.6 plugin
+/// (archive.org: "AJUSTES JOYSTICK.jsf" and two "Erika's PS3 CONTROLLER" profiles) plus the capture/label code of
+/// BruceIV's unpacked 1.6.2 rebuild, whose 18 joystick labels (Joy Left, Joy Right, Joy Up, Joy Down, S-, S+,
+/// Pov Left/Right/Up/Down, Rx-/+, Ry-/+, Rz-/+, Z-/+) are numbered 0x100..0x111. The 1.6 files use the same order in
+/// steps of 0x10 (0x100..0x210): all 12 axis/POV values they contain decode to the direction of the slot that holds
+/// them (e.g. AnalogUp = Pov Up, C-Up = Rz-, DigitalLeft = X-). Buttons are 0x10000 | button number.
+/// Rx/Ry sit between verified entries of that table; POV 1-3 and sliders (whose index encoding is unknown) are refused.
+/// Files made by BruceIV's 1.6.2 rebuild (header "CP_1.7.1", 0x100..0x111 numbering) are a different format.
 /// </summary>
 public static class JaboJsfFile
 {
@@ -46,6 +51,10 @@ public static class JaboJsfFile
                 case BindingKind.Key when b.Index is > 0 and <= 0xFF:
                     BitConverter.TryWriteBytes(data.AsSpan(i * 4, 4), b.Index);
                     break;
+                case BindingKind.JoyButton or BindingKind.JoyAxis or BindingKind.JoyPov or BindingKind.JoySlider:
+                    if (EncodeGamepad(b) is uint v) BitConverter.TryWriteBytes(data.AsSpan(i * 4, 4), v);
+                    else problems.Add($"{N64ControlInfo.DisplayName(c)}: {b} no se puede guardar en un .jsf de Jabo (solo POV 0, sin sliders, botones 0-31).");
+                    break;
                 case BindingKind.Unassigned:
                     // No DIK_ constant has the value 0, so this input can never be pressed.
                     warnings.Add($"{N64ControlInfo.DisplayName(c)} queda sin asignar.");
@@ -54,7 +63,7 @@ public static class JaboJsfFile
                     problems.Add($"{N64ControlInfo.DisplayName(c)}: código de tecla no válido ({b.Index}).");
                     break;
                 default:
-                    problems.Add($"{N64ControlInfo.DisplayName(c)} usa el mando ({b}).");
+                    problems.Add($"{N64ControlInfo.DisplayName(c)}: tipo de entrada no soportado ({b}).");
                     break;
             }
         }
@@ -77,12 +86,47 @@ public static class JaboJsfFile
             var c = Order[i];
             if (v == 0) bindings[c] = InputBinding.None;
             else if (v <= 0xFF) bindings[c] = InputBinding.KeyCode((int)v);
+            else if (DecodeGamepad(v) is { } pad) bindings[c] = pad;
             else
             {
                 bindings[c] = InputBinding.None;
-                warnings.Add($"{N64ControlInfo.DisplayName(c)}: entrada de mando 0x{v:X8} (formato no verificado, no se importa).");
+                warnings.Add($"{N64ControlInfo.DisplayName(c)}: valor 0x{v:X8} desconocido, no se importa.");
             }
         }
         return new ImportResult(bindings, warnings);
+    }
+
+    private const uint JoyFlag = 0x10000;
+
+    /// <summary>Axis/POV codes of the 1.6 plugin (low 16 bits), in the plugin's label-table order × 0x10.</summary>
+    private static readonly (InputBinding Binding, uint Code)[] AxisCodes =
+    {
+        (InputBinding.Axis(0, AxisDirection.Low), 0x100), (InputBinding.Axis(0, AxisDirection.High), 0x110),
+        (InputBinding.Axis(1, AxisDirection.Low), 0x120), (InputBinding.Axis(1, AxisDirection.High), 0x130),
+        (InputBinding.Hat(0, PovDirection.Left), 0x160), (InputBinding.Hat(0, PovDirection.Right), 0x170),
+        (InputBinding.Hat(0, PovDirection.Up), 0x180), (InputBinding.Hat(0, PovDirection.Down), 0x190),
+        (InputBinding.Axis(3, AxisDirection.Low), 0x1A0), (InputBinding.Axis(3, AxisDirection.High), 0x1B0),
+        (InputBinding.Axis(4, AxisDirection.Low), 0x1C0), (InputBinding.Axis(4, AxisDirection.High), 0x1D0),
+        (InputBinding.Axis(5, AxisDirection.Low), 0x1E0), (InputBinding.Axis(5, AxisDirection.High), 0x1F0),
+        (InputBinding.Axis(2, AxisDirection.Low), 0x200), (InputBinding.Axis(2, AxisDirection.High), 0x210),
+    };
+
+    public static uint? EncodeGamepad(InputBinding b)
+    {
+        if (b.Kind == BindingKind.JoyButton) return b.Index is >= 0 and < 32 ? JoyFlag | (uint)b.Index : null;
+        foreach (var (binding, code) in AxisCodes)
+            if (binding.Kind == b.Kind && binding.Index == b.Index &&
+                (b.Kind == BindingKind.JoyPov ? binding.Pov == b.Pov : binding.Direction == b.Direction))
+                return JoyFlag | code;
+        return null;
+    }
+
+    public static InputBinding? DecodeGamepad(uint value)
+    {
+        if ((value & 0xFFFE0000) != 0 || (value & JoyFlag) == 0) return null;
+        var lo = value & 0xFFFF;
+        if (lo < 32) return InputBinding.Button((int)lo);
+        foreach (var (binding, code) in AxisCodes) if (code == lo) return binding;
+        return null;
     }
 }

@@ -78,7 +78,7 @@
                                 <Button Content="Importar de Project64" Command="{Binding ImportFromProject64Command}"/>
                                 <Button Content="Exportar…" Command="{Binding ExportProfileCommand}"/>
                                 <Button Content="Importar…" Command="{Binding ImportProfileCommand}"/>
-                                <Button Content="Exportar .jsf (PJ64 1.6)…" Command="{Binding ExportJsfCommand}" ToolTip="Archivo para el plugin Jabo's DirectInput7 de Project64 1.6 (solo teclado)"/>
+                                <Button Content="Exportar .jsf (PJ64 1.6)…" Command="{Binding ExportJsfCommand}" ToolTip="Archivo para el plugin Jabo's DirectInput7 de Project64 1.6 (teclado y mando; carga con Load Profile)"/>
                                 <Button Content="Importar .jsf…" Command="{Binding ImportJsfCommand}"/>
                             </WrapPanel>
                         </StackPanel>

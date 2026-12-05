@@ -56,7 +56,7 @@ Si aparece **"Juego/versión no válido"**, la ROM no es la versión elegida en 
 
 | Síntoma | Solución |
 |---|---|
-| Quiero mis controles de teclado en Project64 1.6 | *Controles → Exportar .jsf (PJ64 1.6)…* y cárgalo en la configuración del plugin Jabo's DirectInput7 de Project64 1.6. Solo teclado: el formato de mando dentro del .jsf no está verificado, así que un perfil de mando se configura en el propio plugin. |
+| Quiero mis controles en Project64 1.6 | *Controles → Exportar .jsf (PJ64 1.6)…* y en Project64 1.6: *Options ▸ Configure Controller Plugin… ▸ Load Profile*. Admite teclado, botones, ejes X/Y/Z/Rx/Ry/Rz y la cruceta POV 0. Elige tu mando en *Game Device* y ajusta ahí la zona muerta y el *Range* (no van en el .jsf). Comprueba que las etiquetas que muestra la ventana (p. ej. "Rz -", "Pov0 Up") son las esperadas. |
 | Project64 1.6 dice "Attempt to open file failed." al pulsar *Jugar* | Corregido en 0.1.1: Project64 1.6 no admite la ruta de la ROM entre comillas y TUSA64 se la pasaba así cuando la ruta tenía espacios. Si sigue pasando, comprueba que la ROM existe y que su ruta no tiene caracteres especiales (Project64 1.6 es una aplicación antigua sin soporte Unicode). |
 | LiveSplit "Abierto, sin servidor" | Actualiza LiveSplit a 1.8.29 o superior. |
 | "Esperando emulador" con el juego abierto | Comprueba que el proceso se llame `Project64`/`Project64d` (ajustable en `settings.json` → `emulatorProcessNames`) y que TUSA64 y Project64 se ejecutan con el mismo nivel de permisos. |

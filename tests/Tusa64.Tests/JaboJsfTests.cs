@@ -42,13 +42,48 @@ public class JaboJsfTests
         Assert.Equal(hex, Convert.ToHexString(result.Data!).ToLowerInvariant());
     }
 
+    // Real gamepad profiles saved with the 1.6 plugin (archive.org "project-64-1.6_202507" and
+    // "project64-n64-nintendo-64-v1.6-emu-pc-emulator").
+    private const string Ajustes = "48000000500000004b0000004d00000080010100900101006001010070010100020001000300010009000100000001000400010005000100c7000000cf000000d3000000d1000000";
+    private const string ErikaPs3 = "2001010030010100000101001001010080010100900101006001010070010100010001000200010009000100070001000400010005000100e0010100f00101000002010010020100";
+
     [Fact]
-    public void GamepadBindingsAreRefusedNotGuessed()
+    public void DecodesRealPs3ProfileToMatchingDirections()
     {
-        var profile = new ControllerProfile().With(N64Control.A, InputBinding.Button(0)).With(N64Control.AnalogUp, InputBinding.Axis(1, AxisDirection.Low));
+        var r = JaboJsfFile.Import(Convert.FromHexString(ErikaPs3));
+        Assert.Empty(r.Warnings);
+        Assert.Equal(InputBinding.Axis(1, AxisDirection.Low), r.Bindings[N64Control.DPadUp]);
+        Assert.Equal(InputBinding.Axis(0, AxisDirection.Low), r.Bindings[N64Control.DPadLeft]);
+        Assert.Equal(InputBinding.Hat(0, PovDirection.Up), r.Bindings[N64Control.AnalogUp]);
+        Assert.Equal(InputBinding.Hat(0, PovDirection.Right), r.Bindings[N64Control.AnalogRight]);
+        Assert.Equal(InputBinding.Axis(5, AxisDirection.Low), r.Bindings[N64Control.CUp]);
+        Assert.Equal(InputBinding.Axis(5, AxisDirection.High), r.Bindings[N64Control.CDown]);
+        Assert.Equal(InputBinding.Axis(2, AxisDirection.Low), r.Bindings[N64Control.CLeft]);
+        Assert.Equal(InputBinding.Axis(2, AxisDirection.High), r.Bindings[N64Control.CRight]);
+        Assert.Equal(InputBinding.Button(9), r.Bindings[N64Control.Start]);
+    }
+
+    [Theory]
+    [InlineData(Ajustes)]
+    [InlineData(ErikaPs3)]
+    public void ExportReproducesRealGamepadFilesByteForByte(string hex)
+    {
+        var imported = JaboJsfFile.Import(Convert.FromHexString(hex));
+        var result = JaboJsfFile.Export(new ControllerProfile { Bindings = imported.Bindings });
+        Assert.Empty(result.Problems);
+        Assert.Equal(hex, Convert.ToHexString(result.Data!).ToLowerInvariant());
+    }
+
+    [Fact]
+    public void UnverifiedGamepadInputsAreRefusedNotGuessed()
+    {
+        var profile = new ControllerProfile()
+            .With(N64Control.A, InputBinding.Hat(1, PovDirection.Up))
+            .With(N64Control.B, InputBinding.Axis(6, AxisDirection.High))
+            .With(N64Control.Z, InputBinding.Button(40));
         var result = JaboJsfFile.Export(profile);
         Assert.Null(result.Data);
-        Assert.Equal(2, result.Problems.Count);
+        Assert.Equal(3, result.Problems.Count);
     }
 
     [Fact]
@@ -72,10 +107,10 @@ public class JaboJsfTests
     }
 
     [Fact]
-    public void UnknownGamepadValuesAreReportedOnImport()
+    public void UnknownGamepadCodesAreReportedOnImport()
     {
         var data = Convert.FromHexString(A);
-        BitConverter.GetBytes(0x10002u).CopyTo(data, 8 * 4); // value with bit 16 set in the A slot
+        BitConverter.GetBytes(0x10145u).CopyTo(data, 8 * 4); // gamepad flag with a code outside the known table
         var r = JaboJsfFile.Import(data);
         Assert.Single(r.Warnings);
         Assert.Equal(BindingKind.Unassigned, r.Bindings[N64Control.A].Kind);
