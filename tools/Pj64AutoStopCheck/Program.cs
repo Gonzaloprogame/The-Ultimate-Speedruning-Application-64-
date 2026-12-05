@@ -86,6 +86,7 @@ async Task<string> RunScenario(Scenario s)
     {
         if (proc.HasExited) throw new InvalidOperationException($"Project64 exited (code {proc.ExitCode})");
         await Task.Delay(500);
+        if (Win32.ConfirmLanguageDialog(proc.Id)) Console.WriteLine("Confirmed Project64's first-run language dialog");
         using var mem = new WindowsProcessMemory(proc);
         regions = mem.EnumerateRegions().ToList();
         found = RdramLocator.FindCandidates(mem, r => r.ReadU32(a.TellAddress) == a.TellValue).FirstOrDefault();
@@ -180,6 +181,9 @@ static void ConfigureProject64(string dir)
     key.SetValue("On open rom go full screen", 0, RegistryValueKind.DWord);
     key.SetValue("Start Emulation when rom is opened", 1, RegistryValueKind.DWord);
     key.SetValue("Always overwrite default settings with ones from ini?", 1, RegistryValueKind.DWord);
+    // First run asks "Please Select Language". 1.6 stores the choice as "Language" = the name in the .pj.Lang file
+    // ("English"; Project64-Legacy Language.cpp, string "Language" next to "%s*.pj.Lang" in the 1.6 executable).
+    key.SetValue("Language", "English", RegistryValueKind.String);
     using var dll = key.CreateSubKey("Dll");
     dll.SetValue("Graphics Dll", "Jabo_Direct3D8.dll");
     dll.SetValue("Audio Dll", "No Sound.dll");          // the runner has no sound card
@@ -330,6 +334,31 @@ static class Win32
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool WriteProcessMemory(nint h, nint address, nint buffer, nuint size, out nuint written);
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool ReadProcessMemory(nint h, nint address, nint buffer, nuint size, out nuint read);
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(nint h);
+
+    [DllImport("user32.dll")] private static extern nint SendMessage(nint hwnd, uint msg, nint w, nint l);
+
+    /// <summary>Presses OK on Project64's first-run "Welcome to / Please Select Language" dialog (English preselected). Nothing else.</summary>
+    public static bool ConfirmLanguageDialog(int pid)
+    {
+        bool done = false;
+        EnumWindows((h, _) =>
+        {
+            GetWindowThreadProcessId(h, out var owner);
+            if (owner != pid || Class(h) != "#32770" || !Text(h).StartsWith("Welcome to")) return true;
+            bool isLanguage = false;
+            nint ok = 0;
+            EnumChildWindows(h, (c, _) =>
+            {
+                var t = Text(c);
+                if (t.Contains("Select Language")) isLanguage = true;
+                if (Class(c) == "Button" && t == "OK") ok = c;
+                return true;
+            }, 0);
+            if (isLanguage && ok != 0) { SendMessage(ok, 0x00F5 /* BM_CLICK */, 0, 0); done = true; }
+            return true;
+        }, 0);
+        return done;
+    }
 
     public static string Text(nint h) { var sb = new StringBuilder(512); GetWindowText(h, sb, sb.Capacity); return sb.ToString(); }
     public static string Class(nint h) { var sb = new StringBuilder(256); GetClassName(h, sb, sb.Capacity); return sb.ToString(); }
