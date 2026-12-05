@@ -8,6 +8,7 @@ using Tusa64.Games.SuperMario64;
 using Tusa64.LiveSplit;
 using Tusa64.Memory.N64;
 using Tusa64.Memory.Process;
+using Tusa64.Project64;
 using Tusa64.Services;
 
 // CI check: TUSA64's AutoStop against the real Project64 1.6, driven by TUSA64's own test ROM (Sm64TestRom: no
@@ -72,11 +73,10 @@ async Task<string> RunScenario(Scenario s)
     File.WriteAllBytes(romPath, rom);
     WriteRdbEntry(pj64Dir, rom, s);
 
-    var proc = Process.Start(new ProcessStartInfo(Path.Combine(pj64Dir, "Project64.exe"), $"\"{romPath}\"")
-    {
-        WorkingDirectory = pj64Dir,
-        UseShellExecute = false,
-    }) ?? throw new InvalidOperationException("Project64.exe did not start");
+    // Started by TUSA64's own launcher (Project64 1.6 takes the raw, unquoted path).
+    var install = Project64Installation.FromDirectory(pj64Dir) ?? throw new InvalidOperationException($"No Project64 in {pj64Dir}");
+    if (!Project64v16.Applies(install)) throw new InvalidOperationException($"Expected Project64 1.6, detected {install.DisplayVersion}");
+    var proc = Project64Installation.Launch(install, romPath) ?? throw new InvalidOperationException("Project64.exe did not start");
 
     // 1. RDRAM, found the way AutoStop finds it.
     RdramCandidate? found = null;
