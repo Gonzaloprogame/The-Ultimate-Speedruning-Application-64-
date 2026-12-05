@@ -146,7 +146,7 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 ## ⚠️ Limitaciones conocidas
 
 * **SM64 Shindou y PAL**: sus direcciones están verificadas con varias fuentes y con simulaciones, pero aún no se han probado en una partida real con esas ROMs. Usa el modo simulación y confirma el primer final.
-* **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador; se validó con la disposición de memoria de Project64 3.x y con simulaciones, no con todas las versiones. Usa el **modo simulación** la primera vez.
+* **AutoStop** localiza la RAM de la N64 por estructura (`osMemSize` + firma del juego), no por direcciones fijas del emulador. Cada build de la CI lo prueba con **Project64 1.6 real** y LiveSplit real, usando una ROM de prueba propia (sin código de Nintendo), en las cuatro versiones de SM64. Aun así, usa el **modo simulación** la primera vez.
 * **Sensibilidad**: el plugin de Project64 3.0.1 no tiene ajuste de sensibilidad; se exponen sus parámetros reales (rango, zona muerta, rango N64).
 * **Layouts generados**: usan los componentes estándar de LiveSplit (título, splits, timer y filas de información). Para componentes de terceros, importa tu propio layout.
 * **Autosplitter de SM64**: los splits *Basement* (70/120 Star) y *Upstairs* (120 Star) son manuales, porque el script no tiene un aviso fiable para ellos.
