@@ -30,7 +30,11 @@ internal static class Program
         ComponentManager.RaceProviderFactories = ComponentManager.LoadAllFactories<IRaceProviderFactory>();
         Directory.CreateDirectory(args[1]);
         int failures = 0;
-        foreach (var file in Directory.GetFiles(args[0], "*.lsl").OrderBy(f => f))
+        // LiveSplit's own default layout is rendered too, as the reference for how the same harness draws a stock layout.
+        var files = Directory.GetFiles(args[0], "*.lsl").OrderBy(f => f).ToList();
+        var stock = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DefaultLayout.lsl");
+        if (File.Exists(stock)) files.Insert(0, stock);
+        foreach (var file in files)
         {
             try
             {
@@ -48,12 +52,21 @@ internal static class Program
 
     private static void Render(string layoutPath, string pngPath)
     {
-        var run = new Run(new StandardComparisonGeneratorsFactory()) { GameName = "Super Mario 64", CategoryName = "16 Star" };
-        var pb = new[] { 330.4, 755.9, 1001.2 };
-        var best = new[] { 322.0, 410.5, 240.1 };
-        var names = new[] { "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" };
+        // As many segments as the layout shows rows (VisualSplitCount), so the content fills the window as in real use.
+        var xml = new System.Xml.XmlDocument();
+        xml.Load(layoutPath);
+        int rows = int.TryParse(xml.SelectSingleNode("//Component[Path='LiveSplit.Splits.dll']/Settings/VisualSplitCount")?.InnerText, out var r) ? r : 3;
+        var names = rows > 3
+            ? new[] { "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Tippy", "Bowser in the Sky" }.Take(Math.Min(rows, 6)).ToArray()
+            : new[] { "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" };
+        var run = new Run(new StandardComparisonGeneratorsFactory()) { GameName = "Super Mario 64", CategoryName = names.Length > 3 ? "70 Star" : "16 Star" };
+        double pbTotal = 0;
         for (int i = 0; i < names.Length; i++)
-            run.AddSegment(names[i], new Time(TimingMethod.RealTime, TimeSpan.FromSeconds(pb[i])), new Time(TimingMethod.RealTime, TimeSpan.FromSeconds(best[i])));
+        {
+            var seg = 330.4 + 95.5 * i;
+            pbTotal += seg;
+            run.AddSegment(names[i], new Time(TimingMethod.RealTime, TimeSpan.FromSeconds(pbTotal)), new Time(TimingMethod.RealTime, TimeSpan.FromSeconds(seg - 8.4)));
+        }
         run.FixSplits();
 
         var settings = new StandardSettingsFactory().Create();
@@ -67,7 +80,7 @@ internal static class Program
         state.CurrentComparison = Run.PersonalBestComparisonName;
         state.CurrentTimingMethod = TimingMethod.RealTime;
 
-        // A run in progress: split 1 ahead, split 2 behind, now on the last segment.
+        // A run in progress: first split ahead, second behind, now on the next segment.
         var model = new TimerModel { CurrentState = state };
         model.Start();
         state.AdjustedStartTime = state.StartTimeWithOffset = TimeStamp.Now - TimeSpan.FromSeconds(325.2);
@@ -99,6 +112,7 @@ internal static class Program
             renderer.Render(g, state, width / scale, height / scale, LayoutMode.Vertical, new Region(new Rectangle(0, 0, width * 4, height * 4)));
         }
         bmp.Save(pngPath, ImageFormat.Png);
-        Console.WriteLine($"     {width}x{height}, content height {renderer.OverallSize:0.#} (scale {height / renderer.OverallSize:0.00})");
+        var heights = string.Join(", ", layout.Components.Select(c => $"{c.ComponentName} {c.VerticalHeight:0.#}"));
+        Console.WriteLine($"     {width}x{height}, {names.Length} segments, content height {renderer.OverallSize:0.#} (scale {height / renderer.OverallSize:0.00}): {heights}");
     }
 }
