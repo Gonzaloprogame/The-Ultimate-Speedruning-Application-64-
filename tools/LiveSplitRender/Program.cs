@@ -92,7 +92,9 @@ internal static class Program
         var renderer = new ComponentRenderer { VisibleComponents = layout.Components };
         int width = layout.VerticalWidth, height = layout.VerticalHeight;
         using var bmp = new Bitmap(width * 2, height * 2);
-        for (int pass = 0; pass < 2; pass++) // component heights are measured while drawing: paint twice, like the live window
+        // Component heights are measured while drawing; the live window repaints continuously, so paint until the total height is stable.
+        float previous = -1;
+        for (int pass = 0; pass < 8; pass++)
         {
             using var g = Graphics.FromImage(bmp);
             g.ScaleTransform(2, 2);
@@ -110,6 +112,9 @@ internal static class Program
             renderer.Update(new Invalidator(), state, width / scale, height / scale, LayoutMode.Vertical);
             g.ScaleTransform(scale, scale);
             renderer.Render(g, state, width / scale, height / scale, LayoutMode.Vertical, new Region(new Rectangle(0, 0, width * 4, height * 4)));
+            renderer.CalculateOverallSize(LayoutMode.Vertical);
+            if (Math.Abs(renderer.OverallSize - previous) < 0.01f && pass >= 2) break;
+            previous = renderer.OverallSize;
         }
         bmp.Save(pngPath, ImageFormat.Png);
         var heights = string.Join(", ", layout.Components.Select(c => $"{c.ComponentName} {c.VerticalHeight:0.#}"));

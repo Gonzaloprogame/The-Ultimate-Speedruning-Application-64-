@@ -11,7 +11,7 @@ namespace Tusa64.LiveSplit.Design;
 ///
 /// "No empty gaps": the Splits component shows exactly as many rows as the run has segments (ShowBlankSplits off),
 /// and the window height is the sum of the component heights LiveSplit computes (Title ≈ 1.7 × line height, a split
-/// row = 25 + SplitHeight, the timer = TimerHeight, an info row = 31), so LiveSplit draws it at scale ≈ 1 with no
+/// row = 25 + SplitHeight plus a 1 px separator, the timer = TimerHeight, an info row = 31), so LiveSplit draws it at scale ≈ 1 with no
 /// stretched empty area.
 /// </summary>
 public static class LayoutWriter
@@ -23,7 +23,7 @@ public static class LayoutWriter
     public static float EstimatedHeight(LayoutTheme t, LayoutSpec s)
     {
         float title = s.SingleLineTitle ? TextSize * 1.33f * 1.7f : TextSize * 1.33f * 1.7f * 1.45f;
-        float splits = s.Rows * (25 + t.SplitHeight);
+        float splits = s.Rows * (26 + t.SplitHeight); // 25 + SplitHeight per row plus its 1 px separator (measured with LiveSplit 1.8.37)
         int info = (s.ShowPreviousSegment ? 1 : 0) + (s.ShowSumOfBest ? 1 : 0) + (s.ShowBestPossibleTime ? 1 : 0);
         return title + splits + t.TimerHeight + info * 31;
     }
