@@ -12,12 +12,16 @@
     },
     {
       "id": "project64",
-      "name": "Project64",
+      "name": "Project64 1.6 (paquete de la guía oficial, wermi's build v7)",
       "kind": "manual",
-      "repository": "project64/project64",
-      "officialPage": "https://www.pj64-emu.com/",
-      "notes": "Descarga la versión ZIP (portable) desde la web oficial o el repositorio oficial; se han reportado problemas con instaladores de terceros. TUSA64 calcula y muestra el SHA-256 del archivo y lo extrae en una carpeta vacía. Project64 1.6 no tiene distribución oficial vigente: usa el paquete enlazado en los recursos de tu leaderboard.",
-      "knownSha256": {}
+      "repository": "",
+      "officialPage": "https://wermi.neocities.org/emuguide/getting_emu/",
+      "notes": "El leaderboard de SM64 solo admite Project64 1.6. La guía oficial (wermi) enlaza su paquete con el emulador y los mejores plugins: descárgalo desde la página de la guía (su autor pide no redistribuirlo, por eso TUSA64 no lo incluye). TUSA64 comprueba el SHA-256 antes de ejecutarlo y lo extrae fuera de Program Files (p. ej. C:\\Project64 1.6). También acepta un zip de Project64 3.x/2.x de la web oficial.",
+      // SHA-256 of the file served by the guide's Dropbox mirror (Last updated 2022-10-16), checked by TUSA64's author on download:
+      // 7-Zip self-extracting archive, 10,038,377 bytes, containing "Project64 1.6 (wermi's build v7)/Project64 1.6/...".
+      "knownSha256": {
+        "Project64 1.6 (wermi's build v7).exe": "0ed8184fd9c43766463c3ef974f778e23fb0253898b7f8b02dec4afb65d4f058"
+      }
     }
   ]
 }

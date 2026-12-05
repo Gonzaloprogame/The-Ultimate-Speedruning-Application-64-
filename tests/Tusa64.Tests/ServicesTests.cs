@@ -282,18 +282,17 @@ public class ConfigureEverythingTests
     }
 
     [Fact]
-    public async Task LegacyProject64IsNeverModified()
+    public async Task Project64_17IsNotModified()
     {
         using var t = new TempDir();
         var (host, probe, cfg) = Setup(t);
         await using var _ = host;
-        probe.Pj = probe.Pj! with { Version = new Version(1, 6), Flavor = Project64Flavor.Legacy1x };
+        probe.Pj = probe.Pj! with { Version = new Version(1, 7), Flavor = Project64Flavor.Legacy1x };
         var (profile, _) = new QuickProfileBuilder(host.Games, host.ControllerDb)
             .Build("sm64", "120star", new ControllerChoice(ControllerFamily.Keyboard, "Teclado"));
         var plan = new ConfigureEverythingService(host, probe).Plan(profile);
-        Assert.DoesNotContain(plan.FileChanges, f => f.FilePath == cfg);
+        Assert.DoesNotContain(plan.FileChanges, f => f.FilePath == cfg || f.IsRegistry);
         Assert.Contains(plan.Checks, c => c.Name == "Controles" && c.Status == CheckStatus.Warning);
-        Assert.DoesNotContain(plan.Checks, c => c.Name == "Project64" && c.Status == CheckStatus.Warning && c.Message.Contains("recomienda"));
     }
 
     [Fact]

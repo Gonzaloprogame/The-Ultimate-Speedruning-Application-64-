@@ -2,6 +2,7 @@ using Tusa64.AutoStop.Simulation;
 using Tusa64.Core;
 using Tusa64.Core.Config;
 using Tusa64.Core.Logging;
+using Tusa64.Core.Platform;
 using Tusa64.Input.Model;
 using Tusa64.LiveSplit;
 using Tusa64.Memory.N64;
@@ -30,8 +31,15 @@ public sealed class SystemProbe : ISystemProbe
     public bool IsLiveSplitRunning() => LiveSplitInstallation.IsRunning();
 }
 
-/// <summary>One file that TUSA64 will modify, with a human-readable preview of each change.</summary>
-public sealed record PlannedFileChange(string FilePath, string Description, IReadOnlyList<string> Preview, Action Apply);
+/// <summary>
+/// One file (or registry key) that TUSA64 will modify, with a human-readable preview of each change.
+/// For registry changes <see cref="RegistryValues"/> lists the HKCU values to back up and <see cref="FilePath"/> is the key path shown to the user.
+/// </summary>
+public sealed record PlannedFileChange(string FilePath, string Description, IReadOnlyList<string> Preview, Action Apply)
+{
+    public IReadOnlyList<(string SubKey, string Name)> RegistryValues { get; init; } = Array.Empty<(string, string)>();
+    public bool IsRegistry => RegistryValues.Count > 0;
+}
 
 public sealed class ConfigurationPlan
 {
@@ -44,6 +52,9 @@ public sealed class ConfigurationPlan
     public IDetectorModule? Module { get; set; }
     public string SplitsPath { get; set; } = "";
     public string LayoutPath { get; set; } = "";
+    /// <summary>Project64 1.6 managed following wermi's guide; <see cref="Pj64RomKey"/> is the Project64.rdb section of the chosen ROM.</summary>
+    public bool Project64v16Managed { get; set; }
+    public string? Pj64RomKey { get; set; }
     public bool HasErrors => Checks.Any(c => c.Status == CheckStatus.Error);
 }
 
@@ -150,6 +161,12 @@ public sealed class ConfigureEverythingService
         }
         else checks.Add(CheckResult.Warn("ROM", "No se ha elegido ROM: Project64 se abrirá sin cargar juego."));
 
+        if (Project64v16.Applies(pj))
+        {
+            PlanProject64v16(plan, pj);
+            return;
+        }
+
         if (!pj.UsesConfigFile)
         {
             checks.Add(CheckResult.Warn("Controles", $"Project64 {pj.DisplayVersion} guarda su configuración en el registro/plugins propios; TUSA64 no la modifica. Configura el mando en el plugin de entrada (TUSA64 sigue gestionando LiveSplit y AutoStop)."));
@@ -218,6 +235,103 @@ public sealed class ConfigureEverythingService
         else checks.Add(CheckResult.Ok("Project64", "La configuración ya está al día; no hay cambios."));
     }
 
+    /// <summary>
+    /// Project64 1.6 following wermi's official guide 100%: global settings in HKCU, ROM settings in Project64.rdb and the
+    /// guide's plugins (only those already present in the Plugin folder; TUSA64 never downloads plugins on its own).
+    /// </summary>
+    private void PlanProject64v16(ConfigurationPlan plan, Project64Install pj)
+    {
+        var checks = plan.Checks;
+        var profile = plan.Profile;
+        var reg = _host.Registry;
+        plan.Project64v16Managed = true;
+        var guide = $"guía oficial ({Project64v16.GuideUrl})";
+
+        // 1. Global settings (Options + Advanced tabs, Limit FPS).
+        var global = Project64v16.GlobalDifferences(reg);
+        var regPreview = global.Select(g => $"{g.Setting.Name}: {(g.Current is null ? $"(sin valor; por defecto {g.Setting.Pj64Default})" : g.Current.ToString())} → {g.Setting.Value}   [{g.Setting.Label}]").ToList();
+        var regWrites = global.Select(g => (g.Setting.SubKey, g.Setting.Name, g.Setting.Value)).ToList();
+        checks.Add(global.Count == 0
+            ? CheckResult.Ok("Project64 1.6", $"Ajustes de Options/Advanced ya como en la {guide}; Limit FPS activado")
+            : CheckResult.Ok("Project64 1.6", $"{global.Count} ajuste(s) de Options/Advanced se pondrán como en la {guide}"));
+
+        // 2. Plugins recommended by the guide.
+        var family = profile.Controller.Family;
+        foreach (var slot in new[] { Pj64v16PluginSlot.Graphics, Pj64v16PluginSlot.Audio, Pj64v16PluginSlot.Controller })
+        {
+            if (slot == Pj64v16PluginSlot.Controller && !profile.Project64.ManageInputPlugin) continue;
+            var label = slot switch { Pj64v16PluginSlot.Graphics => "Gráficos", Pj64v16PluginSlot.Audio => "Audio", _ => "Mando" };
+            var recommended = Project64v16.Recommended(slot, family);
+            var current = Project64v16.CurrentDll(reg, slot);
+            var currentPath = Path.Combine(pj.Directory, "Plugin", current);
+            var currentMatch = File.Exists(currentPath) ? recommended.FirstOrDefault(p => Project64v16.Matches(p, currentPath)) : null;
+            if (currentMatch is not null)
+            {
+                checks.Add(CheckResult.Ok("Plugins", $"{label}: {currentMatch.Name} ({current}) — el de la guía"));
+                continue;
+            }
+            if (Project64v16.FindRecommended(pj, slot, family) is { } found)
+            {
+                var name = Project64v16.DllValueName(slot);
+                regPreview.Add($@"Dll\{name}: {current} → {found.FileName}   [{label}: {found.Plugin.Name}]");
+                regWrites.Add((Project64v16.DllSubKey, name, RegValue.Str(found.FileName)));
+                checks.Add(CheckResult.Ok("Plugins", $"{label}: se seleccionará {found.Plugin.Name} ({found.FileName}) como pide la guía"));
+            }
+            else
+                checks.Add(CheckResult.Warn("Plugins", $"{label}: la guía recomienda {string.Join(" o ", recommended.Select(p => p.Name))} ({recommended[0].GuidePage}) y no está en la carpeta Plugin. Ahora se usa {current}. La build de wermi (v7) ya los trae."));
+        }
+        if (profile.Project64.ManageInputPlugin)
+            checks.Add(CheckResult.Warn("Controles", "Asigna los botones en Options ▸ Configure Controller Plugin. La guía: zona muerta mínima y rango hasta ~80 en el ONVAL de Usamune; 'Real N64 Range' siempre desmarcado."));
+        checks.Add(Project64v16.FixupsLikelyInstalled(pj)
+            ? CheckResult.Ok("Plugins", "RSP: PJ64 Fixups parece instalado (RSP.dll + RSP.dat). Si funciona, el título de la ventana es \"LINK's Project 64\".")
+            : CheckResult.Warn("Plugins", "RSP: la guía recomienda PJ64 Fixups (https://github.com/aglab2/PJ64Fixups/releases): sustituye Plugin\\RSP.dll y RSP.dat. TUSA64 no lo instala por su cuenta."));
+
+        if (regWrites.Count > 0)
+        {
+            plan.FileChanges.Add(new PlannedFileChange(@"HKEY_CURRENT_USER\" + Project64v16.SubKey, "Ajustes de Project64 1.6 (registro de Windows)", regPreview,
+                () => { foreach (var (k, n, v) in regWrites) reg.Set(k, n, v); })
+            {
+                RegistryValues = regWrites.Select(w => (w.Item1, w.Item2)).ToList(),
+            });
+        }
+
+        // 3. ROM settings in Project64.rdb (per ROM: needs the ROM to know its RDB section).
+        var rdbPath = Project64v16.RdbPath(pj);
+        if (string.IsNullOrEmpty(profile.Project64.RomPath) || !File.Exists(profile.Project64.RomPath))
+            checks.Add(CheckResult.Warn("Project64 1.6", "Elige la ROM en el perfil para poner sus ajustes (8 MB, Counter Factor 1…) como en la guía."));
+        else if (!File.Exists(rdbPath))
+            checks.Add(CheckResult.Fail("Project64 1.6", $"No existe {rdbPath}: la instalación de Project64 1.6 está incompleta."));
+        else
+        {
+            try
+            {
+                var header = RomHeader.Read(profile.Project64.RomPath);
+                var key = Project64v16.RdbSection(header);
+                plan.Pj64RomKey = key;
+                var rdb = RdbDocument.Load(rdbPath);
+                var diffs = Project64v16.RomDifferences(rdb, key);
+                if (diffs.Count == 0)
+                    checks.Add(CheckResult.Ok("Project64 1.6", $"Ajustes de la ROM [{key}] ya como en la guía (8 MB, Counter Factor 1)"));
+                else
+                {
+                    var preview = diffs.Select(d => $"[{key}] {d.Setting.Key}: {d.Current ?? "(sin valor)"} → {d.Setting.Value}   [{d.Setting.Label}]").ToList();
+                    if (!rdb.HasSection(key)) preview.Insert(0, $"Se añadirá la sección [{key}] ({header.InternalName}) al final del archivo");
+                    plan.FileChanges.Add(new PlannedFileChange(rdbPath, "Ajustes de la ROM (Project64.rdb)", preview, () =>
+                    {
+                        var doc = RdbDocument.Load(rdbPath);
+                        foreach (var d in diffs) doc.Set(key, d.Setting.Key, d.Setting.Value);
+                        doc.Save(rdbPath);
+                    }));
+                    checks.Add(CheckResult.Ok("Project64 1.6", $"{diffs.Count} ajuste(s) de la ROM [{key}] se pondrán como en la guía"));
+                }
+            }
+            catch (Exception ex) { checks.Add(CheckResult.Fail("Project64 1.6", ex.Message)); }
+        }
+
+        if (plan.FileChanges.Count > 0 && _probe.IsProject64Running())
+            checks.Add(CheckResult.Fail("Project64", "Cierra Project64 antes de aplicar cambios (guarda sus ajustes al cerrarse y tiene la RDB cargada)."));
+    }
+
     private void PlanLiveSplit(ConfigurationPlan plan, GameDefinition game, GameCategory? category)
     {
         var profile = plan.Profile;
@@ -270,7 +384,9 @@ public sealed class ConfigureEverythingService
         string? backupId = null;
         if (plan.FileChanges.Count > 0)
         {
-            var backup = _host.Backups.Create($"ConfigureEverything {plan.Profile.Name}", plan.FileChanges.Select(f => f.FilePath));
+            var backup = _host.Backups.Create($"ConfigureEverything {plan.Profile.Name}",
+                plan.FileChanges.Where(f => !f.IsRegistry).Select(f => f.FilePath),
+                plan.FileChanges.SelectMany(f => f.RegistryValues));
             backupId = backup.Id;
             try
             {
@@ -308,6 +424,21 @@ public sealed class ConfigureEverythingService
             results.Add(mismatches.Count == 0
                 ? CheckResult.Ok("Verificación", "Controles escritos y releídos correctamente en Project64.cfg")
                 : CheckResult.Fail("Verificación", "Controles distintos tras releer: " + string.Join(", ", mismatches)));
+        }
+        if (plan.Project64v16Managed && plan.Project64 is { } pj16)
+        {
+            var global = Project64v16.GlobalDifferences(_host.Registry);
+            results.Add(global.Count == 0
+                ? CheckResult.Ok("Verificación", "Ajustes globales de Project64 1.6 releídos: coinciden con la guía")
+                : CheckResult.Fail("Verificación", "Ajustes de Project64 1.6 distintos tras releer: " + string.Join(", ", global.Select(g => g.Setting.Name))));
+            var rdbPath = Project64v16.RdbPath(pj16);
+            if (plan.Pj64RomKey is { } key && File.Exists(rdbPath))
+            {
+                var rom = Project64v16.RomDifferences(RdbDocument.Load(rdbPath), key);
+                results.Add(rom.Count == 0
+                    ? CheckResult.Ok("Verificación", $"Ajustes de la ROM [{key}] releídos en Project64.rdb: coinciden con la guía")
+                    : CheckResult.Fail("Verificación", "Ajustes de la ROM distintos tras releer: " + string.Join(", ", rom.Select(r => r.Setting.Key))));
+            }
         }
         if (File.Exists(plan.SplitsPath))
         {

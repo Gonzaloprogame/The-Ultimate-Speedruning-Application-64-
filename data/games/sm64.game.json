@@ -17,9 +17,10 @@
   ],
   "emulator": {
     "project64Versions": [ "1.6" ],
-    "notes": "El leaderboard de SM64 ha exigido históricamente Project64 1.6 para runs en emulador (moderadores: tiempos de carga consistentes). Comprueba siempre el reglamento actual antes de enviar una run.",
+    "notes": "Reglas de emulador de SM64 en speedrun.com: Project64 solo en la versión 1.6.x (también se aceptan RMG 0.5+ y OpenEmu 2+), Counter Factor 1 y Limit FPS activado. TUSA64 configura Project64 1.6 siguiendo al 100% la guía oficial de wermi (wermi.neocities.org/emuguide). Comprueba siempre el reglamento actual antes de enviar una run.",
     "rulesUrl": "https://www.speedrun.com/sm64",
-    // Intentionally empty: TUSA64 ships no emulator setting it cannot justify with a verifiable source.
+    // Project64.cfg settings for 2.x/3.x (none: the leaderboard only allows 1.6). Project64 1.6 is configured from wermi's guide
+    // (registry + Project64.rdb + plugins), see src/Tusa64.Project64/Project64v16.cs.
     "project64Settings": []
   }
 }

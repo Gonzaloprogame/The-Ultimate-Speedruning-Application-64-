@@ -60,10 +60,10 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource H2}" Text="Instalar Project64"/>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
-                               Text="Descarga Project64 desde su web oficial (versión .zip, sin instalador con publicidad). Para el leaderboard de algunos juegos se exige una versión concreta: revisa las reglas en la sección Juegos. TUSA64 calcula el SHA-256, lo compara con un hash conocido o el que indiques, y lo extrae en una carpeta vacía (nunca sobre una instalación existente)."/>
+                               Text="Para SM64 sigue la guía oficial de wermi: descarga su paquete de Project64 1.6 (emulador + plugins recomendados) desde la página de la guía. TUSA64 comprueba su SHA-256 y solo ejecuta el paquete verificado, extrayéndolo en una carpeta vacía fuera de Program Files (p. ej. C:\Project64 1.6). Para otras versiones vale el .zip oficial de Project64. Nunca se instala sobre una instalación existente."/>
                     <TextBlock Text="{Binding SourceNotes}" Style="{StaticResource Muted}" Margin="0,0,0,8" Visibility="{Binding SourceNotes, Converter={StaticResource NullToVis}}"/>
-                    <Button Content="Abrir web oficial" Command="{Binding OpenOfficialPageCommand}" HorizontalAlignment="Left"/>
-                    <Label Content="Zip descargado"/>
+                    <Button Content="Abrir la página de descarga de la guía" Command="{Binding OpenOfficialPageCommand}" HorizontalAlignment="Left"/>
+                    <Label Content="Paquete descargado (.exe de la guía o .zip oficial)"/>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding PickZipCommand}"/>
                         <TextBox Text="{Binding ZipPath}" IsReadOnly="True"/>

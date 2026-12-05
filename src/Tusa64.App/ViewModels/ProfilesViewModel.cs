@@ -138,7 +138,8 @@ public sealed partial class ProfilesViewModel : PageViewModel
 
     partial void OnSelectedBackupChanged(BackupSet? value) =>
         BackupDetails = value is null ? "" : string.Join(Environment.NewLine,
-            value.Entries.Select(e => (e.Existed ? "• " : "• (no existía) ") + e.OriginalPath));
+            value.Entries.Select(e => (e.Existed ? "• " : "• (no existía) ") + e.OriginalPath)
+                .Concat(value.Registry.Select(r => $"• Registro HKCU\\{r.SubKey} ▸ {r.Name} = {(r.Value is null ? "(no existía)" : r.Value.ToString())}")));
 
     [RelayCommand]
     private void RestoreBackup()

@@ -208,7 +208,9 @@ public sealed partial class WizardViewModel : PageViewModel
                 ? "Hay problemas que impiden continuar. Corrígelos (botones de arriba o las otras secciones) y vuelve a preparar el plan."
                 : FileChanges.Count == 0
                     ? "Todo está ya configurado. Pulsa 'Aplicar y verificar' para comprobarlo y guardar el perfil."
-                    : $"Se modificarán {FileChanges.Count} archivo(s). Antes se hará una copia de seguridad de cada uno.";
+                    : _plan.FileChanges.Any(f => f.IsRegistry)
+                        ? $"Se modificarán {FileChanges.Count} elemento(s) (archivos y valores del registro de Project64 1.6). Antes se hará una copia de seguridad restaurable de cada uno."
+                        : $"Se modificarán {FileChanges.Count} archivo(s). Antes se hará una copia de seguridad de cada uno.";
             Step = 3;
         });
         Busy = false;

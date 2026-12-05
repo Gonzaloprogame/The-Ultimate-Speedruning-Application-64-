@@ -88,6 +88,15 @@ public sealed partial class Project64ViewModel : PageViewModel
             ? ""
             : $"{game.Name}: el reglamento recomienda Project64 {string.Join(", ", game.Emulator.Project64Versions)}. {game.Emulator.Notes}";
 
+        if (Project64v16.Applies(value))
+        {
+            var pending = Project64v16.GlobalDifferences(State.Host.Registry).Count;
+            Details += pending == 0
+                ? "\nAjustes de Options/Advanced como en la guía oficial de wermi (Limit FPS activado)."
+                : $"\n{pending} ajuste(s) de Options/Advanced distintos de la guía oficial de wermi. 'Configurarlo todo' los aplica (registro + Project64.rdb + plugins de la guía), con vista previa y copia de seguridad.";
+            if (IsUnderProgramFiles(value)) Details += "\n⚠ Está dentro de Program Files: la guía pide instalarlo en otra carpeta (p. ej. C:\\Project64 1.6).";
+            return;
+        }
         if (!value.UsesConfigFile)
         {
             Details += "\nEsta versión guarda la configuración en el registro de Windows: TUSA64 no la modifica (puedes abrirla y lanzarla desde aquí).";
@@ -107,6 +116,8 @@ public sealed partial class Project64ViewModel : PageViewModel
         if (!value.SupportsInputConfiguration)
             Details += "\nTUSA64 solo escribe controles en Project64 3.0.x (formato verificado en su código fuente).";
     }
+
+    private static bool IsUnderProgramFiles(Project64Install i) => Project64Installation.IsUnderProgramFiles(i.Directory);
 
     private static string FlavorText(Project64Flavor f) => f switch
     {
@@ -159,7 +170,7 @@ public sealed partial class Project64ViewModel : PageViewModel
     [RelayCommand]
     private async Task PickZipAsync()
     {
-        var f = Dialogs.OpenFile("Zip de Project64 descargado de la web oficial", "Zip|*.zip");
+        var f = Dialogs.OpenFile("Paquete de la guía (.exe) o zip oficial de Project64", "Paquete de Project64|*.exe;*.zip");
         if (f is null) return;
         ZipPath = f;
         Busy = true;
@@ -177,24 +188,60 @@ public sealed partial class Project64ViewModel : PageViewModel
     [RelayCommand]
     private async Task InstallFromZipAsync()
     {
-        if (string.IsNullOrEmpty(ZipPath) || string.IsNullOrEmpty(InstallTarget)) { State.Notify("Elige el zip y una carpeta de destino vacía.", NotifyLevel.Warning); return; }
+        if (string.IsNullOrEmpty(ZipPath) || string.IsNullOrEmpty(InstallTarget)) { State.Notify("Elige el paquete y una carpeta de destino vacía.", NotifyLevel.Warning); return; }
+        if (Project64Installation.IsUnderProgramFiles(InstallTarget) &&
+            !Dialogs.Confirm("Program Files", "La guía oficial pide instalar Project64 1.6 fuera de Program Files (p. ej. C:\\Project64 1.6): Windows redirige sus escrituras a VirtualStore. ¿Instalar ahí igualmente?"))
+            return;
         Busy = true;
         await State.RunSafeAsync("Instalar Project64", async () =>
         {
             var src = State.Host.Sources.Find("project64");
-            var known = src?.KnownSha256.TryGetValue(Path.GetFileName(ZipPath), out var k) == true ? k : null;
-            var verification = InstallService.VerifyLocalFile(ZipPath, string.IsNullOrWhiteSpace(ExpectedHash) ? null : ExpectedHash.Trim(), known);
-            if (!verification.Verified &&
-                !Dialogs.Confirm("Sin verificación", $"No hay un hash publicado con el que comparar este archivo.\nSHA-256: {verification.Sha256}\n\nCompáralo tú con el publicado en la web oficial. ¿Instalar igualmente?"))
-                return;
-            await Task.Run(() => State.Host.Installer.ExtractZip(ZipPath, InstallTarget));
-            var i = Project64Installation.FromDirectory(InstallTarget)
-                    ?? Directory.EnumerateDirectories(InstallTarget).Select(Project64Installation.FromDirectory).FirstOrDefault(x => x is not null);
-            if (i is null) throw new InvalidOperationException("El zip no contenía Project64.exe");
+            var isExe = ZipPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+            var sha = await Tusa64.Core.IO.FileHasher.Sha256Async(ZipPath);
+            // The guide's package is matched by content (browsers rename downloads). Never delete a file the user picked.
+            var byContent = src?.KnownSha256.Values.FirstOrDefault(v => Tusa64.Core.IO.FileHasher.HashEquals(v, sha));
+            var verification = byContent is not null
+                ? new DownloadResult(ZipPath, sha, true, "TUSA64 sources manifest")
+                : !string.IsNullOrWhiteSpace(ExpectedHash) && Tusa64.Core.IO.FileHasher.HashEquals(sha, ExpectedHash.Trim())
+                    ? new DownloadResult(ZipPath, sha, true, "hash introducido por el usuario")
+                    : new DownloadResult(ZipPath, sha, false, "sin hash publicado — compara el SHA-256 tú mismo");
+            if (isExe)
+            {
+                // Never run an executable TUSA64 cannot match against a known hash.
+                if (!verification.Verified)
+                    throw new InvalidOperationException($"Este .exe no coincide con el paquete de la guía (SHA-256 {verification.Sha256}). TUSA64 solo ejecuta el paquete verificado; descárgalo desde {OfficialPage}.");
+                if (Directory.Exists(InstallTarget) && Directory.EnumerateFileSystemEntries(InstallTarget).Any())
+                    throw new IOException($"La carpeta {InstallTarget} no está vacía; elige una vacía (TUSA64 nunca sobrescribe una instalación).");
+                if (!Dialogs.Confirm("Paquete de la guía verificado", $"SHA-256 correcto ({verification.Sha256[..16]}…).\n\nSe ejecutará el autoextraíble de 7-Zip para extraerlo en:\n{InstallTarget}\n\n¿Continuar?"))
+                    return;
+                Directory.CreateDirectory(InstallTarget);
+                using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ZipPath, $"-o\"{InstallTarget}\" -y") { UseShellExecute = true })
+                              ?? throw new InvalidOperationException("No se pudo ejecutar el paquete.");
+                await p.WaitForExitAsync();
+            }
+            else
+            {
+                if (!verification.Verified &&
+                    !Dialogs.Confirm("Sin verificación", $"No hay un hash publicado con el que comparar este archivo.\nSHA-256: {verification.Sha256}\n\nCompáralo tú con el publicado en la web oficial. ¿Instalar igualmente?"))
+                    return;
+                await Task.Run(() => State.Host.Installer.ExtractZip(ZipPath, InstallTarget));
+            }
+            var i = FindInstall(InstallTarget, 3)
+                    ?? throw new InvalidOperationException(isExe
+                        ? "No se encontró Project64.exe tras la extracción. Si el autoextraíble te pidió otra carpeta, elígela con 'Buscar carpeta…'."
+                        : "El zip no contenía Project64.exe");
             Installs.Add(i);
             Selected = i;
             State.Notify($"Project64 {i.DisplayVersion} instalado en {i.Directory} ({verification.VerificationSource}).", NotifyLevel.Success);
         });
         Busy = false;
     }
+
+    private static Project64Install? FindInstall(string dir, int depth)
+    {
+        if (!Directory.Exists(dir)) return null;
+        if (Project64Installation.FromDirectory(dir) is { } i) return i;
+        return depth <= 0 ? null : Directory.EnumerateDirectories(dir).Select(d => FindInstall(d, depth - 1)).FirstOrDefault(x => x is not null);
+    }
+
 }

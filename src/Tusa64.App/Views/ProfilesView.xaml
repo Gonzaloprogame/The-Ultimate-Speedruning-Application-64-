@@ -48,7 +48,7 @@
                                 <DataTemplate>
                                     <StackPanel>
                                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
-                                        <TextBlock Style="{StaticResource Muted}"><Run Text="{Binding CreatedAt, Mode=OneWay, StringFormat='g'}"/><Run Text=" · "/><Run Text="{Binding Entries.Count, Mode=OneWay}"/><Run Text=" archivo(s)"/></TextBlock>
+                                        <TextBlock Style="{StaticResource Muted}"><Run Text="{Binding CreatedAt, Mode=OneWay, StringFormat='g'}"/><Run Text=" · "/><Run Text="{Binding Entries.Count, Mode=OneWay}"/><Run Text=" archivo(s) · "/><Run Text="{Binding Registry.Count, Mode=OneWay}"/><Run Text=" valor(es) del registro"/></TextBlock>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>

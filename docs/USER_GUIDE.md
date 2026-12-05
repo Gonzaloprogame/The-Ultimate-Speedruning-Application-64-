@@ -17,6 +17,18 @@ No hace falta instalar .NET: el ejecutable es autocontenido.
 5. **Aplicar y verificar**: confirma; se crea una copia de seguridad, se aplican los cambios, se releen y se ejecutan las simulaciones de AutoStop. Si todo está en verde aparece **Jugar**.
 6. **Jugar**: abre LiveSplit con tus splits/layout, Project64 con la ROM y empieza a vigilar AutoStop.
 
+### Project64 1.6 según la guía oficial
+
+Con Project64 1.6, *Configurar todo* lo deja exactamente como la [guía oficial de wermi](https://wermi.neocities.org/emuguide/) (todo con vista previa, copia de seguridad restaurable y Project64 cerrado):
+
+* **Options**: *Hide Advanced Settings* y *Pause emulation when window is not active* desmarcados, *Remember selected cheats* marcado.
+* **Advanced**: Recompiler, *Check Memory Advance*, **8 MB**, Advanced Block Linking *On*, y las tres casillas marcadas. **Limit FPS** activado (obligatorio en speedrun.com).
+* **Rom Settings** de tu ROM (en `Project64.rdb`): CPU *Default*, SMC *Cache*, **8 MB**, ABL *Default*, *Use First Used Save Type*, **Counter Factor 1**, *Use TLB* y *Register caching* marcados, el resto desmarcado.
+* **Plugins**: LINK's GLideN64 y Azimer's HLE v0.70 WIP 10 si están en `Plugin\` (vienen en el paquete de la guía). Avisa si falta PJ64 Fixups (RSP), que TUSA64 no instala.
+* Dentro de los plugins quedan a mano: *frame buffer emulation* desactivado y 720p en GLideN64, y el rango/zona muerta del mando.
+
+**Instalarlo**: en la página *Project64*, *Abrir la página de descarga de la guía*, descarga `Project64 1.6 (wermi's build v7).exe`, elígelo y una carpeta vacía fuera de Program Files (p. ej. `C:\Project64 1.6`). TUSA64 comprueba su SHA-256 y solo ejecuta ese paquete verificado.
+
 ## 3. Durante la run
 
 * Inicia el timer como siempre (tecla de LiveSplit o autosplitter).
@@ -30,7 +42,7 @@ No hace falta instalar .NET: el ejecutable es autocontenido.
 * **Asignar**: pulsa el botón o mueve el stick (6 s). Encadena automáticamente con el siguiente control para remapear todo rápido. En teclado, `Esc` cancela.
 * **Prueba en tiempo real**: el punto del octágono muestra exactamente lo que recibirá el juego (−128…127) con tu rango y zona muerta.
 * **Aplicar a Project64**: escribe en `Project64.cfg` (solo Project64 3.0.x, con Project64 cerrado) y lo relee para verificar. **Cambiar de mando sin abrir Project64**: elige el otro dispositivo → *Generar desde plantilla* → *Aplicar a Project64*.
-* Con Project64 1.6 configura el mando en su propio plugin; TUSA64 no modifica esa versión.
+* Con Project64 1.6 *Configurar todo* elige el plugin de mando que dice la guía oficial (Octomino's SDL Input para Xbox/DualShock/DualSense/Switch Pro, Luna's DirectInput8 o LINK's DirectInput7 para teclado, N-Rage 1.83 para otros mandos) si está en la carpeta `Plugin`. Los botones se asignan en ese plugin (o, con Jabo's DirectInput7, exportando el perfil a `.jsf`).
 
 ## 5. AutoStop: modo simulación
 

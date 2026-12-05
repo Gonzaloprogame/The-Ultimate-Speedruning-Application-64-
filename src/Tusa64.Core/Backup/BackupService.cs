@@ -1,10 +1,14 @@
 using Tusa64.Core.IO;
 using Tusa64.Core.Json;
 using Tusa64.Core.Logging;
+using Tusa64.Core.Platform;
 
 namespace Tusa64.Core.Backup;
 
 public sealed record BackupEntry(string OriginalPath, string? BackupFile, bool Existed, string? Sha256);
+
+/// <summary>A HKEY_CURRENT_USER value as it was before TUSA64 changed it (<see cref="Value"/> null = did not exist).</summary>
+public sealed record RegistryBackupEntry(string SubKey, string Name, RegValue? Value);
 
 public sealed record BackupSet
 {
@@ -12,6 +16,7 @@ public sealed record BackupSet
     public required string Label { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public List<BackupEntry> Entries { get; init; } = new();
+    public List<RegistryBackupEntry> Registry { get; init; } = new();
     public string Directory { get; init; } = "";
 }
 
@@ -24,15 +29,20 @@ public sealed class BackupService
 {
     private readonly string _root;
     private readonly ILogger _log;
+    private readonly IUserRegistry? _registry;
 
-    public BackupService(string backupRoot, ILogger log)
+    public BackupService(string backupRoot, ILogger log, IUserRegistry? registry = null)
     {
         _root = backupRoot;
+        _registry = registry;
         _log = log.ForCategory("Backup");
         System.IO.Directory.CreateDirectory(_root);
     }
 
-    public BackupSet Create(string label, IEnumerable<string> files)
+    public BackupSet Create(string label, IEnumerable<string> files) => Create(label, files, Array.Empty<(string, string)>());
+
+    /// <summary>Snapshot files and HKCU registry values (sub key, value name) before modifying them.</summary>
+    public BackupSet Create(string label, IEnumerable<string> files, IEnumerable<(string SubKey, string Name)> registryValues)
     {
         var id = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + "-" + Sanitize(label);
         var dir = Path.Combine(_root, id);
@@ -52,8 +62,13 @@ public sealed class BackupService
                 set.Entries.Add(new BackupEntry(file, null, false, null));
             }
         }
+        foreach (var (subKey, name) in registryValues.Distinct())
+        {
+            if (_registry is null) throw new InvalidOperationException("No registry access configured for backups");
+            set.Registry.Add(new RegistryBackupEntry(subKey, name, _registry.Get(subKey, name)));
+        }
         JsonDefaults.Save(Path.Combine(dir, "manifest.json"), set);
-        _log.Info($"Backup '{label}' created with {set.Entries.Count} file(s) at {dir}");
+        _log.Info($"Backup '{label}' created with {set.Entries.Count} file(s) and {set.Registry.Count} registry value(s) at {dir}");
         return set;
     }
 
@@ -74,7 +89,7 @@ public sealed class BackupService
         return list.OrderByDescending(s => s.CreatedAt).ToList();
     }
 
-    /// <summary>Restore every file of a backup set. Files that did not exist at backup time are deleted.</summary>
+    /// <summary>Restore every file (and registry value) of a backup set. Files/values that did not exist at backup time are deleted.</summary>
     public void Restore(BackupSet set)
     {
         foreach (var e in set.Entries)
@@ -90,6 +105,15 @@ public sealed class BackupService
             else if (!e.Existed && File.Exists(e.OriginalPath))
             {
                 File.Delete(e.OriginalPath);
+            }
+        }
+        if (set.Registry.Count > 0)
+        {
+            if (_registry is null) throw new InvalidOperationException("No registry access configured; cannot restore registry values");
+            foreach (var r in set.Registry)
+            {
+                if (r.Value is null) _registry.Delete(r.SubKey, r.Name);
+                else _registry.Set(r.SubKey, r.Name, r.Value);
             }
         }
         _log.Info($"Backup '{set.Label}' ({set.Id}) restored");

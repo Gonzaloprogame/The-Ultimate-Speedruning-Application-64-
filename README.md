@@ -109,7 +109,7 @@ No necesitas instalar .NET: el ejecutable es autocontenido. Como el ejecutable n
 | Componente | Soporte |
 |---|---|
 | Project64 3.0.x | Detección, plugins, AutoStop y **escritura de controles** (plugin Project64-Input). |
-| Project64 1.6 | Detección y AutoStop. Los controles no se escriben solos, pero el perfil (teclado o mando) se puede exportar a `.jsf` para el plugin Jabo's DirectInput7 y cargarlo con *Load Profile*. |
+| Project64 1.6 (la única que admite el leaderboard de SM64) | Detección, AutoStop e **instalación y configuración al 100 % según la [guía oficial de wermi](https://wermi.neocities.org/emuguide/)**: ajustes de Options/Advanced y Limit FPS (registro), 8 MB y Counter Factor 1 de tu ROM (`Project64.rdb`) y plugins recomendados. Todo con vista previa y copia de seguridad restaurable. El perfil de controles también se exporta a `.jsf` para Jabo's DirectInput7. |
 | Project64 4.x (desarrollo) | Detección. Los controles no se escriben (usa SDL). |
 | LiveSplit ≥ 1.8.29 | Servidor de comandos integrado: iniciar, split, deshacer, saltar, pausa, reinicio y final automático. |
 | LiveSplit 1.8.37 (última release) | Todo lo anterior. *Cambiar layout/splits por comando* necesita una versión posterior; usa *Abrir con el perfil*. |

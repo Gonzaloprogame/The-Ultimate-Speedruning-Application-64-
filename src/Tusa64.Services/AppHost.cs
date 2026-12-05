@@ -3,6 +3,7 @@ using Tusa64.Core.Backup;
 using Tusa64.Core.IO;
 using Tusa64.Core.Json;
 using Tusa64.Core.Logging;
+using Tusa64.Core.Platform;
 using Tusa64.Games.SuperMario64;
 using Tusa64.Input.Sdl;
 using Tusa64.Installer;
@@ -14,16 +15,17 @@ namespace Tusa64.Services;
 /// <summary>Composition root shared by the WPF app and the tests.</summary>
 public sealed class AppHost : IAsyncDisposable
 {
-    public AppHost(AppPaths paths, LogHub? log = null)
+    public AppHost(AppPaths paths, LogHub? log = null, IUserRegistry? registry = null)
     {
         Paths = paths;
+        Registry = registry ?? UserRegistry.CreateDefault();
         Log = log ?? new LogHub();
         MemoryLog = new MemoryLogSink();
         Log.AddSink(MemoryLog);
         try { Log.AddSink(new FileLogSink(paths.Logs)); } catch { }
         var logger = (ILogger)Log;
 
-        Backups = new BackupService(paths.Backups, logger);
+        Backups = new BackupService(paths.Backups, logger, Registry);
         Settings = JsonDefaults.Load<AppSettings>(paths.SettingsFile) ?? new AppSettings();
 
         Games = new GameLibrary(logger);
@@ -50,6 +52,8 @@ public sealed class AppHost : IAsyncDisposable
     public ILogger Logger { get; }
     public MemoryLogSink MemoryLog { get; }
     public BackupService Backups { get; }
+    /// <summary>HKEY_CURRENT_USER (Project64 1.6 keeps its settings there).</summary>
+    public IUserRegistry Registry { get; }
     public AppSettings Settings { get; private set; }
     public GameLibrary Games { get; }
     public DetectorRegistry Detectors { get; }
