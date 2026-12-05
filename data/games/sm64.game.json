@@ -5,16 +5,60 @@
   "detectorModule": "sm64",
   "regions": [
     // romMd5: "Super Mario 64 (U/J) [!].z64" checksums from wermi's emulator guide (wermi.neocities.org/emuguide/getting_game/).
-    { "versionId": "US", "name": "NTSC-U (USA)", "romCrc1": "0x635A2BFF", "romCrc2": "0x8B022326", "romMd5": "20b854b239203baf6c961b850a4a51a2" },
-    { "versionId": "JP", "name": "NTSC-J (Japón)", "romCrc1": "0x4EAA3D0E", "romCrc2": "0x74757C24", "romMd5": "85d61f5525af708c9f1e84dce6dc10e9" }
+    { "versionId": "US", "name": "NTSC-U (USA)", "romCrc1": "0x635A2BFF", "romCrc2": "0x8B022326", "romMd5": "20b854b239203baf6c961b850a4a51a2",
+      "srcRegion": "USA / NTSC", "autoSplitterSettings": { "gameVerUS": true, "gameVerJP": false, "gameVerShindou": false, "gameVerEU": false } },
+    { "versionId": "JP", "name": "NTSC-J (Japón)", "romCrc1": "0x4EAA3D0E", "romCrc2": "0x74757C24", "romMd5": "85d61f5525af708c9f1e84dce6dc10e9",
+      "srcRegion": "JPN / NTSC", "autoSplitterSettings": { "gameVerUS": false, "gameVerJP": true, "gameVerShindou": false, "gameVerEU": false } }
   ],
   "categories": [
-    { "id": "120star", "name": "120 Star", "splits": [ "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Tippy", "Bowser in the Sky" ] },
-    { "id": "70star", "name": "70 Star", "splits": [ "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Bowser in the Sky" ] },
-    { "id": "16star", "name": "16 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ] },
-    { "id": "1star", "name": "1 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ] },
-    { "id": "0star", "name": "0 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ] }
+    // splitTriggers: how each split is triggered with the autosplitter settings below (same order as "splits").
+    // keySplit = the key count goes up in a Bowser arena (maps 30/33); enterBitsSplit = first time in BitS (map 21);
+    // the script always splits on the Grand Star. "Basement"/"Upstairs" (120) have no reliable trigger in the script:
+    // its "entering DDD/BitFS" option also fires when entering DDD for its star, so those stay manual.
+    { "id": "120star", "name": "120 Star", "splits": [ "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Tippy", "Bowser in the Sky" ],
+      "variables": { "Platform": "EMU" },
+      "autoSplitterSettings": { "keySplit": true, "enterBitsSplit": true },
+      "splitTriggers": [ "Automático: al coger la llave de Bowser", "Manual: pulsa tu tecla de split", "Automático: al coger la llave de Bowser", "Manual: pulsa tu tecla de split", "Automático: al entrar en Bowser in the Sky", "Automático: al coger la Grand Star" ] },
+    { "id": "70star", "name": "70 Star", "splits": [ "Bowser in the Dark World", "Basement", "Bowser in the Fire Sea", "Upstairs", "Bowser in the Sky" ],
+      "variables": { "Platform": "EMU" },
+      "autoSplitterSettings": { "keySplit": true, "enterBitsSplit": true },
+      "splitTriggers": [ "Automático: al coger la llave de Bowser", "Manual: pulsa tu tecla de split", "Automático: al coger la llave de Bowser", "Automático: al entrar en Bowser in the Sky", "Automático: al coger la Grand Star" ] },
+    { "id": "16star", "name": "16 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ],
+      "variables": { "Platform": "EMU" },
+      "options": [ { "variable": "Route", "label": "Ruta", "values": [ "No LBLJ", "LBLJ" ], "default": "No LBLJ",
+                     "notes": "Subcategoría de speedrun.com: con o sin el Lobby BLJ." } ],
+      "autoSplitterSettings": { "keySplit": true },
+      "splitTriggers": [ "Automático: al coger la llave de Bowser", "Automático: al coger la llave de Bowser", "Automático: al coger la Grand Star" ] },
+    { "id": "1star", "name": "1 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ],
+      "variables": { "Platform": "EMU" },
+      "autoSplitterSettings": { "keySplit": true },
+      "splitTriggers": [ "Automático: al coger la llave de Bowser", "Automático: al coger la llave de Bowser", "Automático: al coger la Grand Star" ] },
+    { "id": "0star", "name": "0 Star", "splits": [ "Bowser in the Dark World", "Bowser in the Fire Sea", "Bowser in the Sky" ],
+      "variables": { "Platform": "EMU" },
+      "autoSplitterSettings": { "keySplit": true },
+      "splitTriggers": [ "Automático: al coger la llave de Bowser", "Automático: al coger la llave de Bowser", "Automático: al coger la Grand Star" ] }
   ],
+  // Splits metadata (speedrun.com: platform "Nintendo 64", emulator) and LiveSplit's autosplitter for SM64.
+  // The autosplitter is the one LiveSplit lists for "Super Mario 64" in its AutoSplitters.xml (SporyTike's LiveSplit.SM64.asl,
+  // "Only for Project 64 v1.6"); LiveSplit downloads it itself when it is activated. Setting ids from the script's startup block.
+  "liveSplit": {
+    "platform": "Nintendo 64",
+    "usesEmulator": true,
+    "autoSplitter": {
+      "name": "Super Mario 64",
+      "description": "Autosplitter de SM64 para Project64 1.6 (SporyTike, LiveSplit.SM64.asl)",
+      "scriptUrl": "https://raw.githubusercontent.com/SporyTike/LiveSplit.AutoSplitters/main/LiveSplit.SM64.asl",
+      "start": true, "split": true, "reset": true,
+      // Timing starts when the game boots (leaderboard rules) and resets when the console is reset.
+      "settings": {
+        "launchStart": true, "menuStart": false,
+        "courseSplit": false, "starSplit": false, "tenthSplit": false, "toadMipsSplit": false, "secretSplit": false,
+        "keySplit": false, "switchSplit": false, "enterCastleSplit": false, "enterBitdwSplit": false, "enterBitfsSplit": false, "enterBitsSplit": false,
+        "gameResetReset": true, "fileChangeReset": false
+      }
+    },
+    "notes": "El autosplitter empieza al encender la consola (como dice el reglamento), reinicia con el reset y parte en las llaves y en la Grand Star."
+  },
   "emulator": {
     "project64Versions": [ "1.6" ],
     "notes": "Reglas de emulador de SM64 en speedrun.com: Project64 solo en la versión 1.6.x (también se aceptan RMG 0.5+ y OpenEmu 2+), Counter Factor 1 y Limit FPS activado. TUSA64 configura Project64 1.6 siguiendo al 100% la guía oficial de wermi (wermi.neocities.org/emuguide). Comprueba siempre el reglamento actual antes de enviar una run.",

@@ -11,6 +11,20 @@ public sealed record GameRegion
     public uint? RomCrc2 { get; init; }
     /// <summary>MD5 of the clean dump in .z64 byte order (when a trusted source lists one).</summary>
     public string? RomMd5 { get; init; }
+    /// <summary>Region name as the leaderboard (speedrun.com) lists it, written to the splits metadata (e.g. "USA / NTSC").</summary>
+    public string SrcRegion { get; init; } = "";
+    /// <summary>Autosplitter settings that select this game version (e.g. SM64's gameVerUS/gameVerJP).</summary>
+    public Dictionary<string, bool> AutoSplitterSettings { get; init; } = new();
+}
+
+/// <summary>A leaderboard variable the runner chooses for a category (e.g. SM64 16 Star "Route": No LBLJ / LBLJ).</summary>
+public sealed record RunOption
+{
+    public required string Variable { get; init; }
+    public string Label { get; init; } = "";
+    public List<string> Values { get; init; } = new();
+    public string Default { get; init; } = "";
+    public string Notes { get; init; } = "";
 }
 
 public sealed record GameCategory
@@ -18,6 +32,38 @@ public sealed record GameCategory
     public required string Id { get; init; }
     public required string Name { get; init; }
     public List<string> Splits { get; init; } = new();
+    public string Notes { get; init; } = "";
+    /// <summary>Fixed leaderboard variables of the category (added to <see cref="LiveSplitRunSettings.Variables"/>).</summary>
+    public Dictionary<string, string> Variables { get; init; } = new();
+    /// <summary>Variables the runner chooses (shown in the wizard).</summary>
+    public List<RunOption> Options { get; init; } = new();
+    /// <summary>Autosplitter settings for this category, on top of the game's and the region's.</summary>
+    public Dictionary<string, bool> AutoSplitterSettings { get; init; } = new();
+    /// <summary>How each split (same order as <see cref="Splits"/>) is triggered with the autosplitter, for the user.</summary>
+    public List<string> SplitTriggers { get; init; } = new();
+}
+
+/// <summary>The game's LiveSplit autosplitter, as listed in LiveSplit's AutoSplitters.xml.</summary>
+public sealed record AutoSplitterDefinition
+{
+    /// <summary>Game name LiveSplit matches against AutoSplitters.xml (the run's GameName must be exactly this).</summary>
+    public required string Name { get; init; }
+    public string Description { get; init; } = "";
+    public string ScriptUrl { get; init; } = "";
+    public bool Start { get; init; } = true;
+    public bool Split { get; init; } = true;
+    public bool Reset { get; init; } = true;
+    /// <summary>The script's own settings (ids from its startup block) common to every region and category.</summary>
+    public Dictionary<string, bool> Settings { get; init; } = new();
+}
+
+/// <summary>What the splits file must say so the leaderboard metadata and the autosplitter match the run.</summary>
+public sealed record LiveSplitRunSettings
+{
+    public string Platform { get; init; } = "";
+    public bool UsesEmulator { get; init; } = true;
+    public Dictionary<string, string> Variables { get; init; } = new();
+    public AutoSplitterDefinition? AutoSplitter { get; init; }
     public string Notes { get; init; } = "";
 }
 
@@ -49,6 +95,7 @@ public sealed record GameDefinition
     public List<GameRegion> Regions { get; init; } = new();
     public List<GameCategory> Categories { get; init; } = new();
     public EmulatorRecommendation Emulator { get; init; } = new();
+    public LiveSplitRunSettings LiveSplit { get; init; } = new();
     public string SourceFile { get; set; } = "";
 
     public string ModuleId => DetectorModule ?? Id;

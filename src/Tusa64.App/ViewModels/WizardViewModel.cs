@@ -15,6 +15,22 @@ public sealed record ControllerOption(string Display, string Detail, ControllerC
 
 public sealed record FileChangeView(string Description, string FilePath, string Preview);
 
+/// <summary>A leaderboard variable the runner picks for the category (e.g. 16 Star route).</summary>
+public sealed partial class RunOptionChoice : ObservableObject
+{
+    public RunOptionChoice(RunOption option, string selected)
+    {
+        Option = option;
+        this.selected = selected;
+    }
+
+    public RunOption Option { get; }
+    public string Label => string.IsNullOrEmpty(Option.Label) ? Option.Variable : Option.Label;
+    public IReadOnlyList<string> Values => Option.Values;
+    public string Notes => Option.Notes;
+    [ObservableProperty] private string selected;
+}
+
 /// <summary>"Configurar todo": game → category/region → controller → plan → apply → verify → play.</summary>
 public sealed partial class WizardViewModel : PageViewModel
 {
@@ -40,6 +56,9 @@ public sealed partial class WizardViewModel : PageViewModel
     public ObservableCollection<CheckResult> Checks { get; } = new();
     public ObservableCollection<FileChangeView> FileChanges { get; } = new();
     public ObservableCollection<string> Warnings { get; } = new();
+    public ObservableCollection<RunOptionChoice> RunOptions { get; } = new();
+    /// <summary>The category's splits and how the autosplitter triggers each one.</summary>
+    public ObservableCollection<string> SplitPlan { get; } = new();
 
     [ObservableProperty] private int step;
     [ObservableProperty] private GameDefinition? selectedGame;
@@ -55,6 +74,17 @@ public sealed partial class WizardViewModel : PageViewModel
     [ObservableProperty] private bool canApply;
     [ObservableProperty] private bool readyToPlay;
     [ObservableProperty] private string summary = "";
+    [ObservableProperty] private bool useAutoSplitter = true;
+    [ObservableProperty] private string romStatus = "Elige tu ROM y TUSA64 detecta su región (por el CRC de la cabecera) y comprueba que es un volcado limpio (MD5).";
+    [ObservableProperty] private bool romOk;
+    [ObservableProperty] private bool romBad;
+    private CancellationTokenSource? _romCheck;
+
+    public bool HasRunOptions => RunOptions.Count > 0;
+    public bool HasAutoSplitter => SelectedGame?.LiveSplit.AutoSplitter is not null;
+    public string AutoSplitterTitle => SelectedGame?.LiveSplit.AutoSplitter is { } a
+        ? $"Configurar el autosplitter de LiveSplit ({a.Description})"
+        : "";
 
     public int StepNumber => Step + 1;
     public bool IsStep0 => Step == 0;
@@ -80,9 +110,85 @@ public sealed partial class WizardViewModel : PageViewModel
         foreach (var r in value.Regions) Regions.Add(r);
         SelectedCategory = Categories.FirstOrDefault();
         SelectedRegion = Regions.FirstOrDefault();
+        OnPropertyChanged(nameof(HasAutoSplitter));
+        OnPropertyChanged(nameof(AutoSplitterTitle));
+        if (!string.IsNullOrEmpty(RomPath)) _ = CheckRomAsync(RomPath);
         EmulatorNotes = value.Emulator.Project64Versions.Count > 0
             ? $"Project64 recomendado por el reglamento: {string.Join(", ", value.Emulator.Project64Versions)}. {value.Emulator.Notes}"
             : value.Emulator.Notes;
+    }
+
+    partial void OnSelectedCategoryChanged(GameCategory? value) => RefreshCategoryDetails(State.ActiveProfile?.LiveSplit.RunOptions);
+
+    partial void OnUseAutoSplitterChanged(bool value) => RefreshCategoryDetails(CurrentRunOptions());
+
+    private Dictionary<string, string> CurrentRunOptions() => RunOptions.ToDictionary(o => o.Option.Variable, o => o.Selected);
+
+    private void RefreshCategoryDetails(IReadOnlyDictionary<string, string>? chosen)
+    {
+        RunOptions.Clear();
+        SplitPlan.Clear();
+        if (SelectedCategory is { } c)
+        {
+            var values = RunSetupBuilder.ResolveOptions(c, chosen);
+            foreach (var o in c.Options) RunOptions.Add(new RunOptionChoice(o, values[o.Variable]));
+            foreach (var line in UseAutoSplitter && HasAutoSplitter ? RunSetupBuilder.DescribeSplits(c) : c.Splits.Select(s => $"{s} — manual"))
+                SplitPlan.Add(line);
+        }
+        OnPropertyChanged(nameof(HasRunOptions));
+    }
+
+    partial void OnRomPathChanged(string value) => _ = CheckRomAsync(value);
+
+    /// <summary>Recognise the ROM (read only): region by header CRC, clean dump by MD5; selects the matching region.</summary>
+    private async Task CheckRomAsync(string path)
+    {
+        _romCheck?.Cancel();
+        var cts = _romCheck = new CancellationTokenSource();
+        RomOk = RomBad = false;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            RomStatus = "Elige tu ROM y TUSA64 detecta su región (por el CRC de la cabecera) y comprueba que es un volcado limpio (MD5).";
+            return;
+        }
+        if (!File.Exists(path))
+        {
+            RomStatus = "No existe ese archivo.";
+            RomBad = true;
+            return;
+        }
+        RomStatus = "Comprobando la ROM…";
+        try
+        {
+            var games = SelectedGame is null ? State.Host.Games.Games.ToList() : new List<GameDefinition> { SelectedGame };
+            var match = await Task.Run(() => RunSetupBuilder.Identify(games, path), cts.Token);
+            if (cts.IsCancellationRequested) return;
+            if (match is null)
+            {
+                var h = await Task.Run(() => RomHeader.Read(path), cts.Token);
+                RomStatus = $"✖ {h.InternalName} [{h.RdbKey}] no es ninguna versión conocida de {SelectedGame?.Name ?? "los juegos de la biblioteca"}. Las ROMs modificadas no valen para el leaderboard.";
+                RomBad = true;
+                return;
+            }
+            SelectedRegion = Regions.FirstOrDefault(r => r.VersionId == match.Region.VersionId) ?? SelectedRegion;
+            var dump = match.CleanDump switch
+            {
+                true => "volcado limpio (MD5 verificado)",
+                false => $"⚠ MD5 {match.Md5} distinto del volcado limpio: ROM modificada o mal volcado",
+                null => "sin MD5 de referencia para comprobar el volcado",
+            };
+            RomStatus = $"{(match.CleanDump == false ? "⚠" : "✔")} Región detectada: {match.Region.Name}" +
+                        (string.IsNullOrEmpty(match.Region.SrcRegion) ? "" : $" ({match.Region.SrcRegion} en speedrun.com)") +
+                        $" · {match.Header.ByteOrder} · {dump}.";
+            RomOk = match.CleanDump != false;
+            RomBad = match.CleanDump == false;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            RomStatus = "✖ " + ex.Message;
+            RomBad = true;
+        }
     }
 
     public override void OnShown()
@@ -93,6 +199,8 @@ public sealed partial class WizardViewModel : PageViewModel
             SelectedGame = Games.FirstOrDefault(g => g.Id == p.GameId) ?? SelectedGame;
             SelectedCategory = Categories.FirstOrDefault(c => c.Id == p.CategoryId) ?? SelectedCategory;
             SelectedRegion = Regions.FirstOrDefault(r => r.VersionId == p.VersionId) ?? SelectedRegion;
+            UseAutoSplitter = p.LiveSplit.UseAutoSplitter;
+            RefreshCategoryDetails(p.LiveSplit.RunOptions);
             if (string.IsNullOrEmpty(RomPath)) RomPath = p.Project64.RomPath;
         }
     }
@@ -176,12 +284,23 @@ public sealed partial class WizardViewModel : PageViewModel
         var (profile, warnings) = State.Builder.Build(SelectedGame!.Id, SelectedCategory!.Id, SelectedController!.Choice, SelectedRegion!.VersionId);
         Warnings.Clear();
         foreach (var w in warnings) Warnings.Add(w);
+        var options = CurrentRunOptions();
+        profile = profile with { LiveSplit = profile.LiveSplit with { RunOptions = options, UseAutoSplitter = UseAutoSplitter } };
 
         // Re-use the active profile's identity when it is the same game/category/version/controller family.
+        // Its splits file is kept only for the same run options (another route has its own file and PB).
         var active = State.ActiveProfile;
         if (active is not null && active.GameId == profile.GameId && active.CategoryId == profile.CategoryId &&
             active.VersionId == profile.VersionId && active.Controller.Family == profile.Controller.Family)
-            profile = profile with { Id = active.Id, CreatedAt = active.CreatedAt, LiveSplit = profile.LiveSplit with { LayoutPath = active.LiveSplit.LayoutPath, SplitsPath = active.LiveSplit.SplitsPath } };
+        {
+            var sameOptions = active.LiveSplit.RunOptions.Count == options.Count && options.All(o => active.LiveSplit.RunOptions.TryGetValue(o.Key, out var v) && v == o.Value);
+            profile = profile with
+            {
+                Id = active.Id,
+                CreatedAt = active.CreatedAt,
+                LiveSplit = profile.LiveSplit with { LayoutPath = active.LiveSplit.LayoutPath, SplitsPath = sameOptions ? active.LiveSplit.SplitsPath : "" },
+            };
+        }
 
         return profile with { Project64 = profile.Project64 with { InstallDirectory = Project64Directory ?? "", RomPath = RomPath ?? "" } };
     }

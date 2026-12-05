@@ -87,6 +87,31 @@ public static class LiveSplitInstallation
         doc.Save(path);
     }
 
+    /// <summary>
+    /// Whether LiveSplit loads the autosplitter listed for <paramref name="gameName"/> (settings.cfg &lt;ActiveAutoSplitters&gt;,
+    /// one &lt;AutoSplitter&gt; per game name, as XMLSettingsSaver writes it; it is what "Activate" in Edit Splits adds).
+    /// Null when settings.cfg does not exist yet.
+    /// </summary>
+    public static bool? IsAutoSplitterActive(string settingsPath, string gameName)
+    {
+        if (!File.Exists(settingsPath)) return null;
+        var root = XDocument.Load(settingsPath).Root;
+        return root?.Element("ActiveAutoSplitters")?.Elements("AutoSplitter").Any(e => e.Value == gameName) == true;
+    }
+
+    /// <summary>Add <paramref name="gameName"/> to settings.cfg's active autosplitters. LiveSplit must be closed (it rewrites settings.cfg on exit).</summary>
+    public static void ActivateAutoSplitter(string settingsPath, string gameName)
+    {
+        if (!File.Exists(settingsPath)) throw new FileNotFoundException("LiveSplit settings.cfg not found; start and close LiveSplit once first.", settingsPath);
+        var doc = XDocument.Load(settingsPath);
+        var root = doc.Root ?? throw new InvalidDataException("settings.cfg is empty");
+        var list = root.Element("ActiveAutoSplitters");
+        if (list is null) root.Add(list = new XElement("ActiveAutoSplitters"));
+        if (list.Elements("AutoSplitter").Any(e => e.Value == gameName)) return;
+        list.Add(new XElement("AutoSplitter", gameName));
+        doc.Save(settingsPath);
+    }
+
     private static void Set(XElement root, string name, string value)
     {
         var el = root.Element(name);

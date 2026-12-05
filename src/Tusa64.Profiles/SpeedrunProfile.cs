@@ -24,6 +24,10 @@ public sealed record LiveSplitProfileSettings
     public bool GenerateSplitsIfMissing { get; init; } = true;
     public List<string> Segments { get; init; } = new();
     public bool LaunchWithProfile { get; init; } = true;
+    /// <summary>Configure the game's LiveSplit autosplitter (settings in the splits file, activation in settings.cfg).</summary>
+    public bool UseAutoSplitter { get; init; } = true;
+    /// <summary>Values chosen for the category's run options (variable → value), e.g. Route = LBLJ.</summary>
+    public Dictionary<string, string> RunOptions { get; init; } = new();
 }
 
 public sealed record AutoStopProfileSettings

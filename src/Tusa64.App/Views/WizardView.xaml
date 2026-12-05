@@ -73,14 +73,61 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </DockPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Style="{StaticResource H2}" Text="Versión del juego (región)"/>
-                        <ComboBox ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}" DisplayMemberPath="Name"/>
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
-                                   Text="AutoStop lee la memoria de la versión exacta. TUSA64 comprueba el CRC de la ROM y una firma en RAM antes de actuar."/>
-                        <TextBlock Style="{StaticResource H2}" Text="Emulador" Margin="0,18,0,8"/>
-                        <TextBlock Text="{Binding EmulatorNotes}" Style="{StaticResource Muted}"/>
-                    </StackPanel>
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="Tu ROM y su región"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding BrowseRomCommand}"/>
+                                <TextBox Text="{Binding RomPath, UpdateSourceTrigger=PropertyChanged}" ToolTip="Solo se lee; nunca se modifica"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding RomStatus}" TextWrapping="Wrap" Margin="0,6,0,8">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RomOk}" Value="True"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding RomBad}" Value="True"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Label Content="Versión del juego (se elige sola al detectar la ROM)"/>
+                            <ComboBox ItemsSource="{Binding Regions}" SelectedItem="{Binding SelectedRegion}" DisplayMemberPath="Name"/>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Text="AutoStop y el autosplitter leen la memoria de la versión exacta; la región también va a los splits (speedrun.com)."/>
+
+                            <StackPanel Visibility="{Binding HasRunOptions, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource H2}" Text="Opciones de la run" Margin="0,18,0,8"/>
+                                <ItemsControl ItemsSource="{Binding RunOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,8">
+                                                <Label Content="{Binding Label}"/>
+                                                <ComboBox ItemsSource="{Binding Values}" SelectedItem="{Binding Selected}"/>
+                                                <TextBlock Text="{Binding Notes}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource H2}" Text="LiveSplit" Margin="0,18,0,8"/>
+                            <CheckBox IsChecked="{Binding UseAutoSplitter}" Visibility="{Binding HasAutoSplitter, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding AutoSplitterTitle}" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,4" TextWrapping="Wrap"
+                                       Text="Splits de la categoría y cómo se parten:"/>
+                            <ItemsControl ItemsSource="{Binding SplitPlan}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,1"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Style="{StaticResource H2}" Text="Emulador" Margin="0,18,0,8"/>
+                            <TextBlock Text="{Binding EmulatorNotes}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
 
@@ -112,11 +159,8 @@
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="Rutas"/>
-                        <Label Content="ROM (solo se lee; nunca se modifica)"/>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding BrowseRomCommand}"/>
-                            <TextBox Text="{Binding RomPath, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
+                        <Label Content="ROM (elegida en el paso anterior; solo se lee)"/>
+                        <TextBlock Text="{Binding RomStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
                         <Label Content="Carpeta de Project64 (vacío = detección automática)"/>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Elegir…" Command="{Binding BrowseProject64Command}"/>

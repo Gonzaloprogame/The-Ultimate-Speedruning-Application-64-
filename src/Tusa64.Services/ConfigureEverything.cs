@@ -57,6 +57,10 @@ public sealed class ConfigurationPlan
     public string? Pj64RomKey { get; set; }
     /// <summary>GLideN64.ini of LINK's GLideN64 when TUSA64 manages it (verified after applying).</summary>
     public string? GlideN64IniPath { get; set; }
+    /// <summary>Metadata and autosplitter settings the splits file must have (checked again after applying).</summary>
+    public RunSetup? RunSetup { get; set; }
+    /// <summary>LiveSplit's settings.cfg when the game's autosplitter has to be active in it.</summary>
+    public string? AutoSplitterSettingsPath { get; set; }
     public bool HasErrors => Checks.Any(c => c.Status == CheckStatus.Error);
 }
 
@@ -147,8 +151,11 @@ public sealed class ConfigureEverythingService
             {
                 var header = RomHeader.Read(profile.Project64.RomPath);
                 var region = plan.Game?.Regions.FirstOrDefault(r => r.VersionId == profile.VersionId);
+                var other = plan.Game?.Regions.FirstOrDefault(r => r.RomCrc1 == header.Crc1 && r.RomCrc2 == header.Crc2);
                 if (region?.RomCrc1 is { } c1 && region.RomCrc2 is { } c2 && (header.Crc1 != c1 || header.Crc2 != c2))
-                    checks.Add(CheckResult.Fail("ROM", $"La ROM ({header.InternalName}, {header.RdbKey}) no corresponde a {plan.Game!.Name} {region.Name}. ROMs modificadas o de otra región invalidan la run."));
+                    checks.Add(CheckResult.Fail("ROM", other is not null
+                        ? $"La ROM es {plan.Game!.Name} {other.Name}, pero el perfil es para {region.Name}. Elige la versión {other.Name} (el asistente la detecta sola al elegir la ROM)."
+                        : $"La ROM ({header.InternalName}, {header.RdbKey}) no corresponde a {plan.Game!.Name} {region.Name}. ROMs modificadas o de otra región invalidan la run."));
                 else if (region?.RomMd5 is { Length: > 0 } md5Expected)
                 {
                     var md5 = RomHeader.Md5BigEndian(profile.Project64.RomPath);
@@ -389,10 +396,17 @@ public sealed class ConfigureEverythingService
         checks.Add(ls is null
             ? CheckResult.Fail("LiveSplit", "LiveSplit no encontrado. Selecciona su carpeta o instálalo desde el asistente.")
             : CheckResult.Ok("LiveSplit", ls.Version is null ? $"LiveSplit en {ls.Directory}" : $"LiveSplit {ls.Version} en {ls.Directory}"));
+        var liveSplitOpen = ls is not null && _probe.IsLiveSplitRunning();
+
+        var region = game.Regions.FirstOrDefault(r => r.VersionId == profile.VersionId);
+        RunSetup? setup = category is null ? null : RunSetupBuilder.Build(game, region, category, profile.LiveSplit.RunOptions, profile.LiveSplit.UseAutoSplitter);
+        plan.RunSetup = setup;
 
         var splits = profile.LiveSplit.SplitsPath;
         if (string.IsNullOrEmpty(splits))
-            splits = Path.Combine(_host.Paths.Splits, Sanitize($"{game.Name} - {category?.Name ?? profile.CategoryId}") + ".lss");
+            splits = Path.Combine(_host.Paths.Splits, category is null
+                ? Sanitize($"{game.Name} - {profile.CategoryId}") + ".lss"
+                : RunSetupBuilder.SplitsFileName(game, category, profile.LiveSplit.RunOptions));
         plan.SplitsPath = splits;
         if (File.Exists(splits))
         {
@@ -400,6 +414,21 @@ public sealed class ConfigureEverythingService
             {
                 var s = SplitsFile.Read(splits);
                 checks.Add(CheckResult.Ok("Splits", $"{s.GameName} / {s.CategoryName}: {s.Segments.Count} segmento(s)"));
+                if (setup is not null)
+                {
+                    var diffs = SplitsFile.RunSetupDifferences(splits, setup);
+                    if (diffs.Count > 0)
+                    {
+                        plan.FileChanges.Add(new PlannedFileChange(splits, "Splits de LiveSplit: región, categoría y autosplitter (los tiempos se conservan)",
+                            diffs.Select(d => $"{d.Field}: {(d.Current.Length == 0 ? "(vacío)" : d.Current)} → {d.Wanted}").ToList(),
+                            () => SplitsFile.ApplyRunSetup(splits, setup)));
+                        checks.Add(CheckResult.Ok("Splits", $"{diffs.Count} dato(s) del archivo de splits se ajustarán a {setup.Region} / {setup.CategoryName}; segmentos y tiempos no se tocan"));
+                        if (liveSplitOpen)
+                            checks.Add(CheckResult.Warn("Splits", "LiveSplit está abierto: si tiene estos splits cargados, ciérralo antes de aplicar o no guardes al cerrarlo (sobrescribiría los cambios)."));
+                    }
+                    if (setup.AutoSplitter is not null && category!.SplitTriggers.Count > 0 && s.Segments.Count != category.Splits.Count)
+                        checks.Add(CheckResult.Warn("Autosplitter", $"Tus splits tienen {s.Segments.Count} segmento(s) y el autosplitter de {category.Name} está pensado para {category.Splits.Count}: {string.Join(", ", category.Splits)}. Los splits automáticos no caerán donde esperas."));
+                }
             }
             catch (Exception ex) { checks.Add(CheckResult.Fail("Splits", $"Archivo de splits no válido: {ex.Message}")); }
         }
@@ -407,13 +436,26 @@ public sealed class ConfigureEverythingService
         {
             var segments = profile.LiveSplit.Segments.Count > 0 ? profile.LiveSplit.Segments : category?.Splits ?? new List<string>();
             var layout = profile.LiveSplit.LayoutPath;
-            plan.FileChanges.Add(new PlannedFileChange(splits, "Splits de LiveSplit (nuevo)",
-                segments.Select(s => "Segmento: " + s).ToList(),
-                () => SplitsFile.Save(SplitsFile.Create(game.Name, category?.Name ?? profile.CategoryId, segments,
-                    game.Regions.FirstOrDefault(r => r.VersionId == profile.VersionId)?.Name, layout), splits)));
+            var newSetup = setup ?? new RunSetup { GameName = game.Name, CategoryName = profile.CategoryId, Platform = game.LiveSplit.Platform, Region = region?.SrcRegion ?? "" };
+            var preview = segments.Select(s => "Segmento: " + s).ToList();
+            preview.Add($"Región: {newSetup.Region} · Plataforma: {newSetup.Platform} (emulador)");
+            preview.AddRange(newSetup.Variables.Select(v => $"Variable {v.Key}: {v.Value}"));
+            if (newSetup.AutoSplitter is { } a)
+                preview.Add("Autosplitter: " + string.Join(", ", a.Settings.Where(kv => kv.Value).Select(kv => kv.Key)));
+            plan.FileChanges.Add(new PlannedFileChange(splits, "Splits de LiveSplit (nuevo)", preview,
+                () => SplitsFile.Save(SplitsFile.Create(newSetup, segments, layout), splits)));
             checks.Add(CheckResult.Ok("Splits", $"Se crearán {segments.Count} segmento(s) en {splits}"));
         }
         else checks.Add(CheckResult.Fail("Splits", $"No existe {splits}"));
+
+        if (setup?.AutoSplitter is not null && category is not null && game.LiveSplit.AutoSplitter is { } asl)
+        {
+            checks.Add(CheckResult.Ok("Autosplitter", $"{asl.Description}: " + string.Join(" · ", RunSetupBuilder.DescribeSplits(category))
+                + (string.IsNullOrEmpty(game.LiveSplit.Notes) ? "" : ". " + game.LiveSplit.Notes)));
+            PlanAutoSplitterActivation(plan, ls, asl, liveSplitOpen);
+        }
+        else if (!profile.LiveSplit.UseAutoSplitter)
+            checks.Add(CheckResult.Skip("Autosplitter", "Desactivado en el perfil: TUSA64 no toca los ajustes del autosplitter."));
 
         plan.LayoutPath = profile.LiveSplit.LayoutPath;
         if (!string.IsNullOrEmpty(plan.LayoutPath))
@@ -421,6 +463,35 @@ public sealed class ConfigureEverythingService
                 ? CheckResult.Ok("Layout", $"{l.Name}: {l.Components.Count} componente(s)")
                 : CheckResult.Fail("Layout", $"Layout no válido o inexistente: {plan.LayoutPath}"));
         else checks.Add(CheckResult.Skip("Layout", "Se usará el layout actual de LiveSplit"));
+    }
+
+    /// <summary>LiveSplit only loads a game's autosplitter when the game is in settings.cfg's active list ("Activate" in Edit Splits).</summary>
+    private static void PlanAutoSplitterActivation(ConfigurationPlan plan, LiveSplitInstall? ls, AutoSplitterDefinition asl, bool liveSplitOpen)
+    {
+        var checks = plan.Checks;
+        const string manual = "En LiveSplit: clic derecho ▸ Edit Splits… ▸ botón Activate (junto al nombre del juego).";
+        if (ls is null) return;
+        var cfg = LiveSplitInstallation.SettingsPath(ls);
+        bool? active;
+        try { active = LiveSplitInstallation.IsAutoSplitterActive(cfg, asl.Name); }
+        catch (Exception ex) { checks.Add(CheckResult.Warn("Autosplitter", $"No se pudo leer {cfg}: {ex.Message}. {manual}")); return; }
+        if (active == true)
+        {
+            plan.AutoSplitterSettingsPath = cfg;
+            checks.Add(CheckResult.Ok("Autosplitter", $"El autosplitter de {asl.Name} ya está activado en LiveSplit"));
+        }
+        else if (active is null)
+            checks.Add(CheckResult.Warn("Autosplitter", $"LiveSplit aún no tiene settings.cfg (ábrelo y ciérralo una vez y vuelve a preparar el plan), o actívalo a mano. {manual}"));
+        else if (liveSplitOpen)
+            checks.Add(CheckResult.Warn("Autosplitter", $"Cierra LiveSplit para que TUSA64 active el autosplitter (LiveSplit reescribe settings.cfg al cerrarse), o actívalo a mano. {manual}"));
+        else
+        {
+            plan.AutoSplitterSettingsPath = cfg;
+            plan.FileChanges.Add(new PlannedFileChange(cfg, $"LiveSplit: activar el autosplitter de {asl.Name} (settings.cfg)",
+                new[] { $"ActiveAutoSplitters: + {asl.Name}", "LiveSplit descargará el script la primera vez que cargue los splits (necesita internet)." },
+                () => LiveSplitInstallation.ActivateAutoSplitter(cfg, asl.Name)));
+            checks.Add(CheckResult.Ok("Autosplitter", $"Se activará el autosplitter de {asl.Name} en LiveSplit"));
+        }
     }
 
     public Task<ConfigurationOutcome> ApplyAsync(ConfigurationPlan plan, CancellationToken ct = default) => Task.Run(() => Apply(plan), ct);
@@ -497,8 +568,25 @@ public sealed class ConfigureEverythingService
         }
         if (File.Exists(plan.SplitsPath))
         {
-            try { SplitsFile.Read(plan.SplitsPath); results.Add(CheckResult.Ok("Verificación", "Splits válidos")); }
+            try
+            {
+                SplitsFile.Read(plan.SplitsPath);
+                var diffs = plan.RunSetup is { } setup ? SplitsFile.RunSetupDifferences(plan.SplitsPath, setup) : Array.Empty<SplitsFile.Difference>();
+                results.Add(diffs.Count == 0
+                    ? CheckResult.Ok("Verificación", plan.RunSetup is { } rs ? $"Splits válidos: {rs.CategoryName}, {rs.Region}" + (rs.AutoSplitter is null ? "" : ", autosplitter configurado") : "Splits válidos")
+                    : CheckResult.Fail("Verificación", "Splits distintos tras releer: " + string.Join(", ", diffs.Select(d => d.Field))));
+            }
             catch (Exception ex) { results.Add(CheckResult.Fail("Verificación", "Splits: " + ex.Message)); }
+        }
+        if (plan.AutoSplitterSettingsPath is { } cfg && plan.Game?.LiveSplit.AutoSplitter is { } asl)
+        {
+            try
+            {
+                results.Add(LiveSplitInstallation.IsAutoSplitterActive(cfg, asl.Name) == true
+                    ? CheckResult.Ok("Verificación", $"Autosplitter de {asl.Name} activado en LiveSplit")
+                    : CheckResult.Fail("Verificación", $"El autosplitter de {asl.Name} no aparece activado en {cfg}"));
+            }
+            catch (Exception ex) { results.Add(CheckResult.Fail("Verificación", "settings.cfg: " + ex.Message)); }
         }
         if (plan.Module is not null)
         {
